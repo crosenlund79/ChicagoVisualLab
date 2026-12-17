@@ -19,7 +19,7 @@ FONT = os.path.join(ROOT, "Assets", "ChicagoLab", "Resources", "Lab", "Fonts", "
 PEOPLE = (("painted10", "1  Painted, 10°"), ("painted0", "2  Painted, 0°"), ("pixel10", "3  Pixel, 10°"), ("pixel0", "4  Pixel, 0°"))
 CARS = (("painted", "5  Painted"), ("refined", "6  Refined"), ("pixel", "7  Pixel"), ("hybrid", "8  Hybrid"))
 SIZES = (("100", "100 %: the lab so far"), ("110", "110 %"), ("120", "120 %"))
-ENDS = (("painted10_painted_100", "1 + 5: all painted, as today"), ("pixel0+_pixel_120", "4 + 0 + 7 + 9: all pixel art, people at 0°, cars at 120 %"))
+ENDS = (("painted10_painted_100", "1 + 5: all painted, cars at 100 %"), ("pixel0+_pixel_120", "4 + 0 + 7 + 9: all pixel art, people at 0°, cars at 120 %"))
 BACK, INK = (20, 20, 24), (240, 228, 200)
 
 
@@ -94,7 +94,7 @@ def main(shots, clips, tour):
     # ---- pictures
     twice = lambda img: img.resize((img.width * 2, img.height * 2), Image.NEAREST)
     line = shot("lineup_wide_day_painted10+_pixel_120")
-    grid([(t, twice(line.crop((232, 198 + i * 198, 1100, 282 + i * 198)))) for i, (_, t) in enumerate(PEOPLE)], 1, "01_people_2x.png")
+    grid([(t, twice(line.crop((232, 198 + i * 198, 1084, 282 + i * 198)))) for i, (_, t) in enumerate(PEOPLE)], 1, "01_people_2x.png")
     grid([(t, shot(f"street_wide_night_{k}+_pixel_120").crop((600, 290, 1560, 830))) for k, t in PEOPLE], 2, "02_people_street_night.jpg")
     grid([(t, shot(f"street_close_day_{k}+_pixel_120").crop((300, 260, 1260, 860))) for k, t in PEOPLE], 2, "03_people_street_day_2x.jpg")
     grid([(t, shot(f"speakeasy_close_night_cut_{k}+_pixel_120").crop((480, 160, 1440, 860))) for k, t in PEOPLE], 2, "04_people_speakeasy_2x.jpg")
@@ -104,9 +104,9 @@ def main(shots, clips, tour):
           ("5  Painted: the same sizes", shot("lineup_sizes_day_pixel0+_painted_100").crop((130, 440, 1760, 720)))], 1, "07_sizes_and_the_game.jpg")
     grid([(t, shot(f"street_wide_day_pixel0+_{k}_120").crop((600, 350, 1560, 890))) for k, t in CARS], 2, "08_four_cars_120.jpg")
     two = lambda base, box, name: grid([(t, shot(f"{base}_{k}").crop(box)) for k, t in ENDS], 1, name)
-    two("street_wide_night_rain", (300, 250, 1740, 830), "09_today_and_pixel_rain.jpg")
-    two("speakeasy_wide_night_cut", (160, 100, 1760, 1000), "10_today_and_pixel_speakeasy.jpg")
-    two("cemetery_gate_day", (240, 240, 1680, 1000), "11_today_and_pixel_cemetery.jpg")
+    two("street_wide_night_rain", (300, 250, 1740, 830), "09_painted_and_pixel_rain.jpg")
+    two("speakeasy_wide_night_cut", (160, 100, 1760, 1000), "10_painted_and_pixel_speakeasy.jpg")
+    two("cemetery_gate_day", (240, 240, 1680, 1000), "11_painted_and_pixel_cemetery.jpg")
     for n, to in (("tour_05_split_rain", "12_split_screen_rain.jpg"), ("tour_06_garage_split", "13_split_screen_garage.jpg"), ("tour_01_keys", "14_keys.jpg")):
         Image.open(os.path.join(tour, n + ".png")).convert("RGB").save(os.path.join(OUT, to), quality=90, subsampling=0)
 

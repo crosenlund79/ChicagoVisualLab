@@ -6,7 +6,7 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 ## Current
 
 ### M003 - Chicago Visual Lab: art direction refinement
-- Status: In progress (approved 2026-12-17)
+- Status: Delivered (2026-12-17; approved the same day)
 - Target version: 0.3.0
 - Scope: pixel-art people at true 0 degrees beside the three existing kinds; car size 100, 110 and 120 % for every car style, checked against
   ChicagoUnity U005; steady turning for pixel and hybrid cars; split-screen with people, cars, car size and furniture per side; updated

@@ -1,9 +1,149 @@
 # Chicago Visual Lab: findings
 
-v0.2.0 (M002), 17 December 2026. It adds cars, interiors, rain and split-screen to v0.1; the [v0.1 findings](#v01-people-props-and-the-cemetery)
-follow below. Nothing here has been ported to ChicagoUnity.
+v0.3.0 (M003), 17 December 2026: pixel people from straight above, car sizes, steady turning. [v0.2](#v02-cars-interiors-rain-and-split-screen)
+and [v0.1](#v01-people-props-and-the-cemetery) follow below. Nothing here has been ported to ChicagoUnity.
 
 ## Recommendation
+
+**All pixel art, people at 0°, cars at 120 %: press `4`, `0`, `7`, then `9` twice.** It follows your two testers, who prefer pixel people and
+furniture, like the view from straight above, and strongly prefer pixel cars. Their verdict replaces my earlier ranking, which put refined painted cars first.
+
+| Question | Recommendation | Why |
+| --- | --- | --- |
+| People | `4`: pixel, 0° | The testers' two favourites in one. It stands out as well as pixel at 10° |
+| Cars | `7`: pixel | The testers' clear choice. The old objection, jerky turning, is fixed |
+| Car size | `9`: 120 %, the best of the three | Every step up looks more plausible. **But your game's cars are already larger, at 150 %. Keep that** |
+| Furniture | `0`: pixel | Matches the people. Painted floors, streets and buildings work under it |
+
+**Nobody has tested pixel people at 0° yet.** They are new in this version, so let the testers compare `3` and `4` first.
+
+![All painted above, all pixel art below](screenshots/v0.3/09_painted_and_pixel_rain.jpg)
+
+## Car size: the lab did not match the game
+
+I compared the lab with the finished U005 (tag `u005`, 09bfc3e), reading it without changing it.
+
+| Map pixels | Lab, 100 % | Lab, 120 % | ChicagoUnity U005 |
+| --- | --- | --- | --- |
+| Ordinary car | 80 x 36 | 96 x 43 | **120 x 54** |
+| Sedan, length | 86 | 103 | **129** |
+| Roadway | 184 | 184 | **320**, avenues 420 |
+| Sidewalk | 64 | 64 | **120** |
+| People | same | same | same |
+
+- **Cause:** U002.5 made cars 1.5 times as large and widened the streets. The lab copied the sizes from before that.
+- **So 120 % here is only 80 % of the game's size.** Moving to 110 or 120 % would make the game's cars smaller, not larger.
+- **Correction:** v0.2 said cars are too small and that this came from your car art. That was true of the lab, not of the game.
+- The line-up shows all three sizes beside people, and the game's 150 % next to them.
+
+![The sizes beside people](screenshots/v0.3/07_sizes_and_the_game.jpg)
+
+| Size | Sedan, in shoulder widths (a real one: 8 to 9) | On the lab's streets and in the garage |
+| --- | --- | --- |
+| 100 % | 4.0 | Plenty of room; cars look like toys beside people |
+| 110 % | 4.4 | Comfortable; a modest gain |
+| 120 % | 4.8 | Clearly better. Fits lanes, kerbs, garage bays and the 92-pixel gates, but passing cars clear parked ones by only about 2 pixels |
+| 150 % | 6.0 | Best proportions. Needs the game's wider streets, so the lab shows it only in the line-up |
+
+Painted cars are scaled. Pixel and hybrid cars are redrawn for each size, so their pixels stay the same size as everyone else's. Shadows,
+headlights, lanes and distance to the kerb follow the size. [Street](screenshots/v0.3/05_sizes_street.jpg), [garage](screenshots/v0.3/06_sizes_garage.jpg), [all four styles at 120 %](screenshots/v0.3/08_four_cars_120.jpg)
+
+## People: four ways
+
+![The same people four ways](screenshots/v0.3/01_people_2x.png)
+
+| Against `1` | `1` Painted 10° | `2` Painted 0° | `3` Pixel 10° | `4` Pixel 0° |
+| --- | --- | --- | --- | --- |
+| Contrast with the background | baseline | 5 % lower | 27 % higher | **26 % higher** |
+| Contrast at the outer edge | baseline | 3 % lower | 46 % higher | **44 % higher** |
+| Screen area covered | baseline | 14 % less | 6 % more | 8 % less |
+| Who is who | Coat, face, legs | Hat and shoulders | Coat and legs, crisp | Hat, shoulders, hands, crisp |
+| Walking | Stride reads well | Legs mostly hidden | Stride reads well | Arms and feet show the stride |
+
+- **Pixel art removes the main drawback of 0°.** I advised against it because painted figures got fainter. With a dark outline they don't.
+- **What you give up at 0°:** faces and coats. People with similar hats are hard to tell apart, so give important characters a distinct hat or shoulder colour.
+- **What you gain:** people stand exactly where they are drawn and match buildings and cars seen from straight above.
+- [Street at night](screenshots/v0.3/02_people_street_night.jpg), [by day at 2x](screenshots/v0.3/03_people_street_day_2x.jpg), [speakeasy at 2x](screenshots/v0.3/04_people_speakeasy_2x.jpg), [walking](screenshots/v0.3/people_walking.webp)
+
+## Turning
+
+Pixel cars in v0.2 had 32 drawings. A car stood still for 11 degrees and then jumped. On the hybrid, the jumping details also slid across a smoothly turning body.
+
+Now there are 64 drawings, and the nearest one is tilted by the small angle left over, at most about 3 degrees. `T` shows the old way.
+
+| Change on screen per half degree | Old: usual / largest | New: usual / largest |
+| --- | --- | --- |
+| Pixel | 0 / 10.7 (no movement in 96 % of the frames) | 1.1 / 2.7 (always moving) |
+| Hybrid | 0.7 / 2.8 | 0.9 / 1.3 |
+
+- **The price:** between two drawings the pixels are slightly tilted, and fine lines such as louvres shimmer a little.
+- **This is a general problem, not a car problem.** Anything drawn in fixed directions will jump when it turns slowly: boats, guns, doors, people lying down.
+  The fix is one small function, `LabTurn.Nearest`, for all of them. Shadows must keep their own direction and not turn with the object.
+- **32 drawings with the same tilt were nearly as steady** in an offline test (largest change 2.6 against 2.4) and take half the memory.
+- Pixel people still turn in 16 steps. They turn quickly, so it hardly shows.
+- [On the spot, old above new](screenshots/v0.3/turning_v02_above_v03_below.webp), [round a corner, old left, new right](screenshots/v0.3/corner_pixel_v02_left_v03_right.webp), [the hybrid](screenshots/v0.3/corner_hybrid_v02_left_v03_right.webp)
+
+## Combinations at the game's zoom
+
+| Keys | Verdict |
+| --- | --- |
+| `4` `0` `7` | **Recommended.** Everything that moves or can be touched is one kind of picture, on the street and indoors |
+| `3` `0` `7` | The safe alternative: the same look with more of each person visible |
+| `3` `6` | The v0.2 favourite. Still good, but crisp people beside softer cars are two styles |
+| `4` `0` `8` | Turns well now, but crisp chrome on soft paint still mixes two styles in one object |
+| `1` `5` | The most uniform soft look and the least readable, above all at night |
+
+- **Driving:** the car camera's zoom makes art pixels uneven in size. They are smoothed slightly, so pixel art looks a little softer than on foot.
+- **Dark pixel cars** still lose their outline on dark asphalt at night. Headlights and chrome carry them.
+- [Speakeasy](screenshots/v0.3/10_painted_and_pixel_speakeasy.jpg), [cemetery](screenshots/v0.3/11_painted_and_pixel_cemetery.jpg), [split-screen in the garage](screenshots/v0.3/13_split_screen_garage.jpg)
+
+## Speed and memory
+
+Graphics time at 1920 x 1080 on an RTX 3070 Ti, medians in milliseconds from two runs:
+
+| Street | GPU |
+| --- | --- |
+| Any style or car size | 0.23 to 0.25 |
+| Cutaway; rain | 0.31; 0.40 |
+| Split-screen; with cutaway and rain | 0.26; 0.46 |
+| 548 people | 0.58 to 0.65 |
+
+- **Style and size don't affect speed.** Processor time was 0.5 to 2.6 ms, but a game was running on the same machine, so those figures are rough.
+- **Memory is the real cost of pixel cars:** 21, 26 and 32 MB for seven cars at 100, 110 and 120 %, against 0.5 MB painted. At the game's 150 % I estimate
+  nearly 50 MB, or half with 32 drawings.
+
+## Controls
+
+| Key | |
+| --- | --- |
+| `1` `2` `3` `4` | people: painted 10°, painted 0°, pixel 10°, pixel 0° |
+| `5` `6` `7` `8` | cars: painted, refined, pixel, hybrid |
+| `9` | car size: 100, 110, 120 % |
+| `0` | furniture and props: painted or pixel (v0.2's key `4` is now `3` + `0`) |
+| `T` | turning: smooth, or in steps as in v0.2 |
+| `C` | ride along with a car, back to Danny |
+| `X` | split-screen; `Q` and `E` choose the half that `1` to `0`, `T` and `V` change. Each half shows its own settings |
+| `V` | roofs on, or cutaway |
+| `Tab` | next scene: line-up, street, speakeasy, cemetery (`Shift`+`Tab` goes back) |
+| `L`, `R`, `F` | day, dusk, night; rain; fog |
+| `WASD` or arrows, `Shift` | walk, run |
+| Wheel, `Z`, `P` | zoom, back to the game's zoom, light per art pixel |
+| `H`, `Esc` | all keys; quit |
+
+## Limits
+
+- **Judged by me from captures of the built player,** plus your testers' comments. Nobody has played v0.3 yet.
+- **Keys were tested by the player pressing them itself:** 27 checks, all passed. Measurements: `screenshots/v0.3/measured.json`.
+- **Contrast** is the mean over 12 views, measured as in v0.2. Street widths in the speakeasy and cemetery scenes now match the main street.
+- **Seven people and seven cars** exist in every style; people only stand, walk and sit. The pixel police car has a star instead of "POLICE".
+- **For ChicagoUnity** (estimated, not tried): pixel cars have to be drawn at 150 %, with damage, wheels and doors in every direction.
+  That is the largest single job. Pixel people at 0° cost the same as at 10°.
+
+# v0.2: cars, interiors, rain and split-screen
+
+M002, 17 December 2026. Kept as written then. Where v0.3 says something else, v0.3 counts: the recommendation, the keys, turning, and the size of cars.
+
+## Recommendation in v0.2
 
 | | Keys | Why |
 | --- | --- | --- |
@@ -46,7 +186,7 @@ zoom. Roads, floors and buildings stay painted in every mode. The hybrid cars ar
 **Painted against pixel.** Pixel people beside *soft* painted cars look like two games. Beside the refined cars the gap is smaller, because those have firm dark edges too.
 
 **Cars against people.** Cars are too small in every style, and the garage makes it obvious. A sedan is 87 map pixels long, four times
-Danny's shoulder width; a real one would be about eight or nine times. This comes from your car art, so I kept it.
+Danny's shoulder width; a real one would be about eight or nine times. This comes from your car art, so I kept it. *(Wrong: the game's cars have been 1.5 times as large since U002.5. See v0.3.)*
 
 ![Garage, four combinations](screenshots/v0.2/10_garage_2x.jpg)
 
@@ -87,7 +227,7 @@ side by side. Each half shows only half the width, though, so judge the overall 
 - The street has eleven furnished houses: flats, offices, a grocer's, a barber's, a workshop, a billiard hall and a club. The speakeasy has a lounge and a garage with two cars.
 - Background buildings around the speakeasy stay closed, because there is nothing inside them. In the cemetery, only the chapel opens.
 
-## Controls
+## Controls in v0.2
 
 | Key | |
 | --- | --- |
