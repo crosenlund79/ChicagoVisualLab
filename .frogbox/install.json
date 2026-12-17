@@ -1,0 +1,117 @@
+{
+    "pack":  "FrogBox Unity Starter Pack",
+    "packVersion":  "1.2.0",
+    "source":  "https://github.com/crosenlund79/_StarterUnityPack",
+    "sourceCommit":  "cd374eb",
+    "updatedUtc":  "2026-12-17T13:16:16Z",
+    "modules":  [
+
+                ],
+    "files":  [
+                  {
+                      "path":  ".claude/skills/frogbox-build/SKILL.md",
+                      "hash":  "3141a963357627eb8e16b72ea8546b6528e744d6be15a602a2d3fc23e7d9f9a8",
+                      "owner":  "core"
+                  },
+                  {
+                      "path":  ".claude/skills/frogbox-milestone/SKILL.md",
+                      "hash":  "00fbfdec7afcb071ad5913c1d27660237e8f3afa1c0e89a9ed27db7df6691183",
+                      "owner":  "core"
+                  },
+                  {
+                      "path":  ".claude/skills/frogbox-pack/SKILL.md",
+                      "hash":  "87d811f97cb79aa4662cba7ceb58029f86b452450d88da2635edd87c14803122",
+                      "owner":  "core"
+                  },
+                  {
+                      "path":  ".frogbox/CLAUDE.shared.md",
+                      "hash":  "7cfa76b7cdb2c2ec4f28e632ec41e86c1a56a0c885d81ec8689c8fec3f176793",
+                      "owner":  "core"
+                  },
+                  {
+                      "path":  ".frogbox/docs/BUILD.md",
+                      "hash":  "138ed64a32ed59590be46b35a67df8b6709032201db95e73a24e20a3f2c91b53",
+                      "owner":  "core"
+                  },
+                  {
+                      "path":  ".frogbox/docs/CONVENTIONS.md",
+                      "hash":  "aa9cfda74d1b2ace99429b67cc32f92fac0ab6e8de4601b65a8696bc95ea66c3",
+                      "owner":  "core"
+                  },
+                  {
+                      "path":  ".frogbox/docs/MACHINE_SETUP.md",
+                      "hash":  "ff7a798dc3da81bcead315754d633e00ef75390c14aa1a4f46dade3ffdde6119",
+                      "owner":  "core"
+                  },
+                  {
+                      "path":  ".frogbox/docs/MODULES.md",
+                      "hash":  "ad079e5f44f473d1c736846b3a8f089468200f285deb714aaa2f5cb476fcb6ad",
+                      "owner":  "core"
+                  },
+                  {
+                      "path":  ".frogbox/integrations/gamedevtracker.json",
+                      "hash":  "0d222795ea1cfbfd17e907759d834b7997445dd6d88d77c223ceb1ffae2041fa",
+                      "owner":  "core"
+                  },
+                  {
+                      "path":  ".frogbox/integrations/README.md",
+                      "hash":  "3df13f9e6b254a7a19cdcef3ca2a1868a65209d53982652aa8f25886f30ff8f8",
+                      "owner":  "core"
+                  },
+                  {
+                      "path":  ".frogbox/scripts/build.ps1",
+                      "hash":  "cef37f56bf56e7b3ad46cfa1189e9a8ce6b49ad00d684a60b9bfbdddcbac3ef9",
+                      "owner":  "core"
+                  },
+                  {
+                      "path":  ".frogbox/scripts/builds.ps1",
+                      "hash":  "6a40675f78a9c5eb09015504b99b7460ee6859bcdd5b707773e596ac66d6c143",
+                      "owner":  "core"
+                  },
+                  {
+                      "path":  ".frogbox/scripts/check.ps1",
+                      "hash":  "bc7f63824d52c0d60ed97c182ea843df7c4f2b5f58cc034f6e9eded09e906493",
+                      "owner":  "core"
+                  },
+                  {
+                      "path":  ".frogbox/scripts/detect.ps1",
+                      "hash":  "7b14423d498e0605d9d97c250ee248b17e668855e742519d2d5664ca819d6e5e",
+                      "owner":  "core"
+                  },
+                  {
+                      "path":  ".frogbox/scripts/FrogBox.Common.ps1",
+                      "hash":  "557d31518358499607634b8efeed6d70f0ea0db344321b6d36be0b88eaa8e8bc",
+                      "owner":  "core"
+                  },
+                  {
+                      "path":  ".frogbox/scripts/tracker.ps1",
+                      "hash":  "5b80201c11d645a53ad396d9a98631fd785e614a7882076458e288f3bbd0d46d",
+                      "owner":  "core"
+                  },
+                  {
+                      "path":  ".frogbox/scripts/update-pack.ps1",
+                      "hash":  "0c5efa9988f32c59298d1f57fe5ed1078b9a9a462bc8f66ab7c450d2dc7f4d23",
+                      "owner":  "core"
+                  },
+                  {
+                      "path":  "Assets/FrogBox/Editor/FrogBox.Editor.asmdef",
+                      "hash":  "835bc45393ac9d826d76a717a9acfa2bda591c61b158f5d582c9c12e691d0904",
+                      "owner":  "core"
+                  },
+                  {
+                      "path":  "Assets/FrogBox/Editor/FrogBoxBuildRunner.cs",
+                      "hash":  "03fde817739f57c4fbdb5518128f7fe152ed3cdcb7181a3ead3a16058887a49d",
+                      "owner":  "core"
+                  }
+              ],
+    "blocks":  [
+                   {
+                       "file":  ".gitignore",
+                       "hash":  "bb4f1dbd43be5e002d75b666833ce94feac9547baaf15886909ac23d0f7b8853"
+                   },
+                   {
+                       "file":  "CLAUDE.md",
+                       "hash":  "c051c5864fd7c28c67b1c4777efc7b4b3766a95df45aecef3b24e2c6e1adf750"
+                   }
+               ]
+}
