@@ -1,0 +1,6 @@
+{
+    "name": "Chicago.Lab",
+    "rootNamespace": "Chicago.Lab",
+    "references": ["Unity.InputSystem"],
+    "autoReferenced": true
+}
