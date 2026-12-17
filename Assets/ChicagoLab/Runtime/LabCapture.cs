@@ -102,6 +102,13 @@ namespace Chicago.Lab
                     lab.Zoom = zoom;
                     Save(Path.Combine(folder, $"{e}_{name}_{h}_{l}.png".ToLowerInvariant()), 1920, 1080);
                     yield return null;
+                    if (name is "wide" or "gate" && e != Exhibit.LineUp)
+                    {
+                        LabFigure.Shadows = false;
+                        Save(Path.Combine(folder, $"{e}_{name}_{h}_{l}_bare.png".ToLowerInvariant()), 1920, 1080);
+                        LabFigure.Shadows = true;
+                        yield return null;
+                    }
                     if (e == Exhibit.LineUp || l is Look.Overhead or Look.PixelPeople) continue;
                     // the same view with nobody in it: Tools/art/compare.py measures how well people stand out from it
                     foreach (var p in lab.Stage.People) p.Shown = false;

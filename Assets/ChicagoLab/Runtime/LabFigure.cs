@@ -28,6 +28,8 @@ namespace Chicago.Lab
         readonly Transform view;
         readonly SpriteRenderer figure, shadow;
         PeopleStyle? shown;
+        /// <summary>Off only to measure how figures stand out by themselves.</summary>
+        public static bool Shadows = true;
         int frame = -1;
 
         public LabFigure(Transform parent, string who, Vector2 pos, float facing, Vector2[] route = null, float speed = 0, float offset = 0, float pause = 0)
@@ -129,6 +131,7 @@ namespace Chicago.Lab
                 figure.sprite = LabArt.Frame(Sheet(style, Who), Poses, Dirs, frame);
             }
             view.position = LabMap.At(Pos);
+            shadow.enabled = Shadows;
             // whoever stands further south is nearer the viewer
             int order = 1000 + Mathf.RoundToInt(Pos.y) * 2;
             if (figure.sortingOrder != order) { figure.sortingOrder = order; shadow.sortingOrder = 1; }

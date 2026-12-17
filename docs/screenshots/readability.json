@@ -1,0 +1,110 @@
+{
+ "street_wide_day": {
+  "current": {
+   "deltaE": 18.0,
+   "pixels": 19684
+  },
+  "overhead": {
+   "deltaE": 16.5,
+   "pixels": 16922
+  },
+  "pixelpeople": {
+   "deltaE": 25.9,
+   "pixels": 17395
+  },
+  "hybrid": {
+   "deltaE": 26.3,
+   "pixels": 16943
+  }
+ },
+ "street_wide_dusk": {
+  "current": {
+   "deltaE": 17.9,
+   "pixels": 19580
+  },
+  "overhead": {
+   "deltaE": 16.2,
+   "pixels": 16902
+  },
+  "pixelpeople": {
+   "deltaE": 26.0,
+   "pixels": 17135
+  },
+  "hybrid": {
+   "deltaE": 26.3,
+   "pixels": 16695
+  }
+ },
+ "street_wide_night": {
+  "current": {
+   "deltaE": 17.2,
+   "pixels": 18884
+  },
+  "overhead": {
+   "deltaE": 15.5,
+   "pixels": 16327
+  },
+  "pixelpeople": {
+   "deltaE": 24.9,
+   "pixels": 16502
+  },
+  "hybrid": {
+   "deltaE": 25.3,
+   "pixels": 16067
+  }
+ },
+ "speakeasy_wide_night": {
+  "current": {
+   "deltaE": 21.6,
+   "pixels": 44318
+  },
+  "overhead": {
+   "deltaE": 21.3,
+   "pixels": 40357
+  },
+  "pixelpeople": {
+   "deltaE": 27.8,
+   "pixels": 43493
+  },
+  "hybrid": {
+   "deltaE": 30.3,
+   "pixels": 42280
+  }
+ },
+ "cemetery_gate_day": {
+  "current": {
+   "deltaE": 19.4,
+   "pixels": 15458
+  },
+  "overhead": {
+   "deltaE": 17.9,
+   "pixels": 13114
+  },
+  "pixelpeople": {
+   "deltaE": 28.3,
+   "pixels": 13887
+  },
+  "hybrid": {
+   "deltaE": 28.4,
+   "pixels": 13773
+  }
+ },
+ "cemetery_gate_night": {
+  "current": {
+   "deltaE": 16.2,
+   "pixels": 13055
+  },
+  "overhead": {
+   "deltaE": 15.4,
+   "pixels": 10854
+  },
+  "pixelpeople": {
+   "deltaE": 21.8,
+   "pixels": 12951
+  },
+  "hybrid": {
+   "deltaE": 21.7,
+   "pixels": 12847
+  }
+ }
+}
