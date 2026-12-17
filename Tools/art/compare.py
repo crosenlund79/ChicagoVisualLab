@@ -69,7 +69,7 @@ def main(shots, clips):
     grid([(h.capitalize(), shot(f"cemetery_block_{h}_current").resize((1280, 720), Image.LANCZOS)) for h in ("day", "dusk", "night")], 1, "09_cemetery_block_hours.jpg")
     grid([("Driving zoom 0.97: 1 art pixel = 1.6 screen pixels", shot("street_driving_night_hybrid").crop((700, 330, 1180, 600)).resize((1440, 810), Image.NEAREST)),
           ("On-foot zoom 1.2: exactly 2 screen pixels", shot("street_wide_night_hybrid").crop((760, 300, 1240, 570)).resize((1440, 810), Image.NEAREST))], 1, "10_pixel_zoom_3x.png")
-    for n in ("street_wide_night_current", "street_wide_night_hybrid", "speakeasy_wide_night_hybrid", "cemetery_chapel_day_current", "cemetery_chapel_night_hybrid", "cemetery_block_dusk_current"):
+    for n in ("street_wide_night_current", "street_wide_night_hybrid", "speakeasy_wide_night_hybrid", "cemetery_chapel_day_current", "cemetery_chapel_night_hybrid", "cemetery_gate_night_current", "cemetery_block_dusk_current"):
         shot(n).save(os.path.join(OUT, "full_" + n + ".jpg"), quality=90, subsampling=0)
 
     # how far people stand out from what is behind them, without their shadows: a soft shadow would pull the average down
@@ -95,7 +95,7 @@ def main(shots, clips):
         args += ["-filter_complex", graph + f",split[a][b];[a]palettegen=max_colors={colours}:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle", "-loop", "0", os.path.join(OUT, name)]
         subprocess.run(args, check=True)
         print(name, os.path.getsize(os.path.join(OUT, name)) // 1024, "KB")
-    film(["walk_%03d.png"], "[0:v]crop=1440:700:90:100,scale=1200:-1:flags=lanczos", "walk_cycles.gif", 12.5, 96)
+    film(["walk_%03d.png"], "[0:v]crop=1560:700:20:100,scale=1200:-1:flags=lanczos", "walk_cycles.gif", 12.5, 96)
     for scene, box in (("street", "640:400:300:150"), ("speakeasy", "640:400:240:110"), ("cemetery", "640:400:320:230")):
         film([f"{scene}_current_%03d.png", f"{scene}_hybrid_%03d.png"], f"[0:v]crop={box}[l];[1:v]crop={box}[r];[l][r]hstack,fps=12.5", f"motion_{scene}_current_vs_hybrid.gif", 25)
 

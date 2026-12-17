@@ -6,7 +6,7 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 ## Current
 
 ### M001 - Chicago Visual Lab: style comparison
-- Status: In progress (approved 2026-12-17)
+- Status: Delivered (2026-12-17; approved the same day)
 - Target version: 0.1.0
 - Scope: isolated visual experiments for Chicago, 1932. Three character approaches (A current 10-degree bakes, B true 0-degree bakes,
   C pixel art) for Danny, a policeman, a male and a female civilian; a hybrid pixel-art test for characters, furniture, decorations,

@@ -1,110 +1,110 @@
 {
  "street_wide_day": {
   "current": {
-   "deltaE": 18.0,
-   "pixels": 19684
+   "deltaE": 22.5,
+   "pixels": 11206
   },
   "overhead": {
-   "deltaE": 16.5,
-   "pixels": 16922
+   "deltaE": 20.8,
+   "pixels": 9495
   },
   "pixelpeople": {
-   "deltaE": 25.9,
-   "pixels": 17395
+   "deltaE": 28.6,
+   "pixels": 12382
   },
   "hybrid": {
-   "deltaE": 26.3,
-   "pixels": 16943
+   "deltaE": 29.0,
+   "pixels": 12137
   }
  },
  "street_wide_dusk": {
   "current": {
-   "deltaE": 17.9,
-   "pixels": 19580
+   "deltaE": 22.1,
+   "pixels": 11028
   },
   "overhead": {
-   "deltaE": 16.2,
-   "pixels": 16902
+   "deltaE": 20.2,
+   "pixels": 9361
   },
   "pixelpeople": {
-   "deltaE": 26.0,
-   "pixels": 17135
+   "deltaE": 28.1,
+   "pixels": 12139
   },
   "hybrid": {
-   "deltaE": 26.3,
-   "pixels": 16695
+   "deltaE": 28.5,
+   "pixels": 11901
   }
  },
  "street_wide_night": {
   "current": {
-   "deltaE": 17.2,
-   "pixels": 18884
+   "deltaE": 21.1,
+   "pixels": 10816
   },
   "overhead": {
-   "deltaE": 15.5,
-   "pixels": 16327
+   "deltaE": 19.1,
+   "pixels": 9238
   },
   "pixelpeople": {
-   "deltaE": 24.9,
-   "pixels": 16502
+   "deltaE": 26.6,
+   "pixels": 11963
   },
   "hybrid": {
-   "deltaE": 25.3,
-   "pixels": 16067
+   "deltaE": 27.1,
+   "pixels": 11721
   }
  },
  "speakeasy_wide_night": {
   "current": {
-   "deltaE": 21.6,
-   "pixels": 44318
+   "deltaE": 26.7,
+   "pixels": 30620
   },
   "overhead": {
-   "deltaE": 21.3,
-   "pixels": 40357
+   "deltaE": 26.6,
+   "pixels": 28211
   },
   "pixelpeople": {
-   "deltaE": 27.8,
-   "pixels": 43493
+   "deltaE": 31.4,
+   "pixels": 33706
   },
   "hybrid": {
-   "deltaE": 30.3,
-   "pixels": 42280
+   "deltaE": 34.4,
+   "pixels": 33585
   }
  },
  "cemetery_gate_day": {
   "current": {
-   "deltaE": 19.4,
-   "pixels": 15458
+   "deltaE": 24.9,
+   "pixels": 8908
   },
   "overhead": {
-   "deltaE": 17.9,
-   "pixels": 13114
+   "deltaE": 23.4,
+   "pixels": 7397
   },
   "pixelpeople": {
-   "deltaE": 28.3,
-   "pixels": 13887
+   "deltaE": 32.6,
+   "pixels": 9637
   },
   "hybrid": {
-   "deltaE": 28.4,
-   "pixels": 13773
+   "deltaE": 32.6,
+   "pixels": 9570
   }
  },
  "cemetery_gate_night": {
   "current": {
-   "deltaE": 16.2,
-   "pixels": 13055
+   "deltaE": 19.8,
+   "pixels": 7971
   },
   "overhead": {
-   "deltaE": 15.4,
-   "pixels": 10854
+   "deltaE": 19.1,
+   "pixels": 6627
   },
   "pixelpeople": {
-   "deltaE": 21.8,
-   "pixels": 12951
+   "deltaE": 25.1,
+   "pixels": 9005
   },
   "hybrid": {
-   "deltaE": 21.7,
-   "pixels": 12847
+   "deltaE": 25.0,
+   "pixels": 8930
   }
  }
 }
