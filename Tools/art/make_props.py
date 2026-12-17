@@ -4,6 +4,8 @@ Street and speakeasy props exist in ChicagoUnity, so only their pixel-art counte
 The cemetery is new to both styles, so each of its props is drawn once and finished twice: Painted/ and Pixel/.
 """
 import math
+
+import numpy as np
 import os
 import random
 import sys
@@ -235,8 +237,8 @@ def card_table():
 @pixel
 def stool():
     p = Prop(16, 16, scale=0.85)
-    p.disc(6, 8, "c9ccd2", bevel=1.2, metal=.8)
-    p.disc(4.8, 9, RED, bevel=3)
+    p.disc(6, 8, "8d929c", bevel=1.2, metal=.4)
+    p.disc(5, 9, RED, bevel=3, over=True)
     yield "stool", p
 
 
@@ -292,10 +294,10 @@ def piano():
     p = Prop(60, 44)
     with p.at(-25.5, 0):
         p.box(5.5, 14, 6, WOOD_D, r=1, bevel=1.4)
-    black = "20222c"
+    black = "15161c"
     p.poly([(-18, -16), (6, -16), (18, -12), (25, -3), (25, 5), (17, 11), (4, 15), (-18, 16)], 12, black, bevel=1.4)
-    p.poly([(-11, -13), (5, -13), (15.5, -9.6), (21.5, -2), (21.5, 3.6), (15, 8.4), (3, 12), (-11, 13)], 13, "30344a", bevel=1, over=True)
-    p.poly([(-9, -11), (2, -11), (13, -8), (11.5, -5.5), (1, -8), (-9, -8)], 13.2, "6d78a0", bevel=.4, over=True)
+    p.poly([(-11, -13), (5, -13), (15.5, -9.6), (21.5, -2), (21.5, 3.6), (15, 8.4), (3, 12), (-11, 13)], 13, "1b1c24", bevel=1, over=True)
+    p.poly([(-9, -11), (2, -11), (13, -8), (11.5, -5.5), (1, -8), (-9, -8)], 13.2, "464b5e", bevel=.4, over=True)
     with p.at(-15.5, 0):
         p.box(6, 30, 12.6, CREAM, over=True, bevel=.6)
         for k in range(10):
@@ -307,14 +309,10 @@ def piano():
 @pixel
 def bandstand():
     p = Prop(64, 116)
-    p.disc(57, 5, WOOD, ry=56, bevel=1.6)
-    edge = 30
-    with p.at(edge, 0):
-        p.disc(57, 5, WOOD, ry=55, bevel=1.6)
-        p.disc(51.5, 5.4, "7c1f2c", ry=50, bevel=1, over=True)
-        p.ring(47, 1.4, 5.6, "a8343c", ry=45.5, over=True, bevel=.3)
-    p.M[(p.x > edge) | (((p.x - edge) / 57) ** 2 + (p.y / 55) ** 2 > 1)] = 0
-    p.H[p.M == 0] = 0
+    bow = lambda q: (np.abs((p.x - 30) / (60 - q)) ** 2.6 + np.abs(p.y / (55 - q)) ** 2.6) < 1
+    for q, z, c in ((0, 5, WOOD), (5.5, 5.4, "701d29"), (9, 5.5, "8c2a34"), (10.5, 5.5, "701d29")):
+        m = bow(q) & (p.x <= 30)
+        p.put(np.where(m, -4.0, 4.0), z, c, bevel=.5, over=q > 0)
     for y in (-32, 24):
         with p.at(2, y):
             p.box(5, 8, 12, "2a2a30")
@@ -342,7 +340,7 @@ def microphone():
 @pixel
 def rug():
     p = Prop(76, 50)
-    for r, c in ((35, "a8803c"), (30.5, "8c2430"), (25, "3f6283"), (19.5, "a8803c"), (14, "8c2430"), (8.5, "c9b27a")):
+    for r, c in ((35, "7d6436"), (30.5, "6d2a30"), (25, "405468"), (19.5, "86693a"), (14, "6d2a30"), (8.5, "9c8c66")):
         p.disc(r, .6, c, ry=r * .62, bevel=.5, over=True)
     yield "rug", p, False
 

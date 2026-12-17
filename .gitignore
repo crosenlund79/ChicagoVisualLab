@@ -57,3 +57,6 @@ CLAUDE.local.md
 *.jks
 *.ulf
 # <<< FrogBox Unity Pack <<<
+
+# Python caches of Tools/art
+__pycache__/

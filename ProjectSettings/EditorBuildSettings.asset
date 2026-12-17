@@ -6,7 +6,16 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
-    guid: 99c9720ab356a0642a771bea13969a05
+    path: Assets/ChicagoLab/Scenes/Street.unity
+    guid: 4114eedbb4e695046bf7c7e8d8323666
+  - enabled: 1
+    path: Assets/ChicagoLab/Scenes/Speakeasy.unity
+    guid: ec0589c732e54134291d8eae676b9585
+  - enabled: 1
+    path: Assets/ChicagoLab/Scenes/Cemetery.unity
+    guid: f60e7dabcab1f8d439b44988901395b9
+  - enabled: 1
+    path: Assets/ChicagoLab/Scenes/LineUp.unity
+    guid: 2e938ba0d1aa48a4d9c5adaa9f9effec
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

@@ -84,13 +84,17 @@ def ramp(hexa, metal=0.0):
     h, s, v = colorsys.rgb_to_hsv(*rgb_of(hexa))
     v = max(v, 0.13)                                   # black cloth still needs room for a shadow
     steps = []
-    for k in ((0.44, 0.56, 0.80, 1.06, 1.38) if metal < 0.5 else (0.40, 0.60, 0.90, 1.25, 1.6)):
+    for k in ((0.44, 0.56, 0.82, 1.0, 1.2) if metal < 0.5 else (0.40, 0.60, 0.90, 1.25, 1.6)):
         cold, warm = max(0.0, 1 - k) * 0.42, max(0.0, k - 1) * 0.5
         r, g, b = colorsys.hsv_to_rgb(h, min(1, s * (1.0 + cold * 0.35)), min(1, v * k + (0.02 if k < 1 else 0.03)))
         r, g, b = r * (1 - cold * 0.55), g * (1 - cold * 0.28), b * (1 - cold * 0.05) + cold * 0.05
         r, g = r + warm * 0.10, g + warm * 0.06
         steps.append([min(1, x) * 255 for x in (r, g, b)])
     return np.array(steps, np.float32)
+
+
+# the policeman's cap is as dark as his coat: in the round its gloss tells them apart, in five flat steps only its colour can
+LIFTED = {"111529": "40434f"}
 
 
 def weight(v, share):
@@ -137,7 +141,7 @@ def pixels(raw, info):
     number, light, height = np.where(a[..., 3] > 127, a[..., 0], 0), a[..., 1] / 255.0, a[..., 2] / 255.0 * 2
     total = max(1, (number > 0).sum())
     weights = {int(k): weight(v, (number == int(k)).sum() / total) for k, v in info.items()}
-    ramps = {int(k): ramp(v["hex"], v["metal"]) for k, v in info.items()}
+    ramps = {int(k): ramp(LIFTED.get(v["hex"].lower(), v["hex"]), v["metal"]) for k, v in info.items()}
     out = np.zeros((DIRS * CH, POSES * CW, 4), np.uint8)
     for r in range(DIRS):
         for c in range(POSES):
