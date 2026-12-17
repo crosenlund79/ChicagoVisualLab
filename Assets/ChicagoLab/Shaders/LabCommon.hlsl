@@ -8,6 +8,16 @@ float4 _LbView;     // world rect on the ground: x, y (bottom left), 1/width, 1/
 float4 _LbEye;      // camera centre (world), eye height, lamp factor
 float4 _LbRoof;     // light on roofs
 float4 _LbNoir;     // colour left in the dark, strength, how much bright things keep, pixel light (0 or 1)
+float4 _LbRooms[16]; // the opened houses (world, min and max): no rain or fog falls there
+float _LbRoomCount;
+float4 _LbRain;     // strength, downpour, slant
+
+bool LbIndoors(float2 p)
+{
+    for (int i = 0; i < (int)_LbRoomCount; i++)
+        if (p.x > _LbRooms[i].x && p.y > _LbRooms[i].y && p.x < _LbRooms[i].z && p.y < _LbRooms[i].w) return true;
+    return false;
+}
 
 // Where a raised point is seen against the ground.
 float2 LbGround(float3 w)

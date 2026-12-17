@@ -6,21 +6,28 @@ namespace Chicago.Lab
     /// <summary>A thing that is drawn painted or as pixel art.</summary>
     public class LabProp
     {
-        public SpriteRenderer Renderer;
+        public readonly SpriteRenderer[] Renderers = new SpriteRenderer[LabStage.Sides];
         public string Painted, Pixel;
         public float PaintedTexel;          // map pixels a texel
         public float Turn, Height;
+        public int Order;
         public Vector2 Pos;
+        public LabBuilding Inside;
         public bool Canopy;                 // thins out when somebody is under it
-        public float Reach;
+        public float Reach, Alpha = 1;
     }
 
     /// <summary>
     /// Builds a scene in the game's map space (pixels, y south). Walls and roofs are real geometry under a straight-down
     /// perspective camera, which gives the same lean as ChicagoUnity's projected heights.
+    ///
+    /// The split screen shows one world twice. Whatever looks different in another style (props, people, cars) has a
+    /// picture for each side, on that side's layer; the city itself is drawn once, on the default layer, for both.
     /// </summary>
-    public class LabStage
+    public partial class LabStage
     {
+        public const int Sides = 2, FirstLayer = 8;
+
         // orders: ground below 0, shadows and flat things 0 to 20, props and people around 1000 (by y), raised things 4000 on
         public const int Ground = -300, Detail = -250, Decal = -200, Shade = -150, Walls = -100, Roofs = -90, Raised = 4000, Glow = 4500, Haze = 5000;
 
@@ -31,6 +38,12 @@ namespace Chicago.Lab
         public readonly List<Rect> Solid = new();
         public readonly List<(Vector2 at, float r)> Round = new();
         public readonly List<LabCar> Cars = new();
+        public readonly List<LabBuilding> Buildings = new();
+        public readonly List<GameObject> Fogs = new();
+        /// <summary>What belongs to one side of the screen only.</summary>
+        public readonly Transform[] SideRoot = new Transform[Sides];
+        /// <summary>For measuring: the same view with nobody, or no cars, in it.</summary>
+        public bool HidePeople, HideCars;
         readonly List<(SpriteRenderer r, float alpha)> glows = new();
         readonly List<(SpriteRenderer r, Vector2 at)> streaks = new();
 
@@ -40,17 +53,62 @@ namespace Chicago.Lab
         /// <summary>Where the lab's screenshots are taken: name, middle, zoom.</summary>
         public readonly List<(string name, Vector2 at, float zoom)> Shots = new();
 
-        public LabStage(Transform root) => Root = root;
+        // where the next things are put: in the street, in a building's closed or its opened form
+        Transform group;
+        LabBuilding inside;
+        Rect room;
+
+        public LabStage(Transform root)
+        {
+            Root = group = root;
+            for (int i = 0; i < Sides; i++)
+            {
+                SideRoot[i] = new GameObject("Side " + i).transform;
+                SideRoot[i].SetParent(root, false);
+            }
+        }
+
+        public SpriteRenderer SideSprite(int side, Transform parent, string name, int order)
+        {
+            var r = new GameObject(name) { layer = FirstLayer + side }.AddComponent<SpriteRenderer>();
+            r.transform.SetParent(parent != null ? parent : SideRoot[side], false);
+            r.sortingOrder = order;
+            return r;
+        }
 
         // ------------------------------------------------------------------ meshes
 
-        public MeshRenderer Surface(Material m, int order, Vector3[] v, Vector2[] uv, Color[] c, int[] t, Vector2[] uv2 = null)
+        class Gathered { public readonly List<Vector3> V = new(); public readonly List<Vector2> Uv = new(); public readonly List<Color> C = new(); public readonly List<int> T = new(); }
+        readonly Dictionary<(Transform, Material, int), Gathered> gathered = new();
+
+        /// <summary>Adds a surface to the mesh of everything with the same material, order and building.</summary>
+        public void Surface(Material m, int order, Vector3[] v, Vector2[] uv, Color[] c, int[] t)
         {
-            var mesh = new Mesh { vertices = v, uv = uv, colors = c, triangles = t };
+            if (!gathered.TryGetValue((group, m, order), out var g)) gathered[(group, m, order)] = g = new Gathered();
+            int n = g.V.Count;
+            g.V.AddRange(v); g.Uv.AddRange(uv); g.C.AddRange(c);
+            foreach (int i in t) g.T.Add(n + i);
+        }
+
+        /// <summary>Makes the meshes, once the scene is laid out.</summary>
+        public void Finish()
+        {
+            foreach (var (key, g) in gathered)
+            {
+                group = key.Item1;
+                Single(key.Item2, key.Item3, g.V.ToArray(), g.Uv.ToArray(), g.C.ToArray(), g.T.ToArray());
+            }
+            gathered.Clear();
+            group = Root;
+        }
+
+        public MeshRenderer Single(Material m, int order, Vector3[] v, Vector2[] uv, Color[] c, int[] t, Vector2[] uv2 = null)
+        {
+            var mesh = new Mesh { indexFormat = v.Length > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16, vertices = v, uv = uv, colors = c, triangles = t };
             if (uv2 != null) mesh.uv2 = uv2;
             mesh.RecalculateBounds();
             var go = new GameObject(m.name);
-            go.transform.SetParent(Root, false);
+            go.transform.SetParent(group, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>();
             r.sharedMaterial = m;
@@ -59,7 +117,7 @@ namespace Chicago.Lab
         }
 
         /// <summary>A four-cornered surface; heights in map pixels; uv as in a picture (v down).</summary>
-        public MeshRenderer Quad(Material m, int order, (Vector2 p, float h, Vector2 uv)[] q, params Color[] tone)
+        public void Quad(Material m, int order, (Vector2 p, float h, Vector2 uv)[] q, params Color[] tone)
         {
             var v = new Vector3[4]; var uv = new Vector2[4]; var c = new Color[4];
             for (int i = 0; i < 4; i++)
@@ -68,7 +126,7 @@ namespace Chicago.Lab
                 uv[i] = new Vector2(q[i].uv.x, 1 - q[i].uv.y);
                 c[i] = tone.Length == 0 ? Color.white : tone[i % tone.Length];
             }
-            return Surface(m, order, v, uv, c, new[] { 0, 1, 2, 0, 2, 3 });
+            Surface(m, order, v, uv, c, new[] { 0, 1, 2, 0, 2, 3 });
         }
 
         /// <summary>Flat ground covered with a tile this many map pixels wide.</summary>
@@ -98,17 +156,19 @@ namespace Chicago.Lab
         static Vector2[] Corners(Rect r) => new[] { new Vector2(r.xMin, r.yMin), new Vector2(r.xMax, r.yMin), new Vector2(r.xMax, r.yMax), new Vector2(r.xMin, r.yMax) };
 
         /// <summary>A building as ChicagoUnity makes them: two storeys a picture, a flat roof behind a parapet.</summary>
-        public void Building(Rect r, int storeys, string face, string roof = "tar", string sides = "party", string back = "rear", params (string what, float x, float y, float size)[] on)
+        public LabBuilding Building(Rect r, int storeys, string face, string roof = "tar", string sides = "party", string back = "rear", params (string what, float x, float y, float size)[] on)
         {
+            var b = NewBuilding(r, face, sides, back);
+            group = b.Closed;
             var c = Corners(r);
             // clockwise from the north: north, east, south, west faces
             for (int i = 0; i < 4; i++)
             {
-                Vector2 a = c[(i + 1) % 4], b = c[i];
-                string tex = i == 2 ? face : i == 0 ? back : sides;
-                float tone = i == 0 ? .78f : i == 2 ? 1 : .88f, u = (b - a).magnitude / 256f;
+                Vector2 from = c[(i + 1) % 4], to = c[i];
+                string tex = b.Faces[i];
+                float tone = i == 0 ? .78f : i == 2 ? 1 : .88f, u = (to - from).magnitude / 256f;
                 for (int k = 0; k < storeys; k++)
-                    Wall("Ref/facades/" + tex, a, b, k * LabMap.Storey, (k + 1) * LabMap.Storey, 0, u, k == 0 ? .5f : 0, k == 0 ? 1 : .5f, Walls,
+                    Wall("Ref/facades/" + tex, from, to, k * LabMap.Storey, (k + 1) * LabMap.Storey, 0, u, k == 0 ? .5f : 0, k == 0 ? 1 : .5f, Walls,
                         tone * Mathf.Lerp(.72f, 1, Mathf.Min(1, k / 1.5f)), tex == face ? "Ref/facades/" + tex + "_lit" : null);
             }
             float h = storeys * LabMap.Storey;
@@ -124,6 +184,8 @@ namespace Chicago.Lab
                 Flat("Ref/roof/" + what, new Vector2(r.x + x, r.y + y), size, Roofs + 2, h + 1, 1);
             Solid.Add(r);
             Shadow(r, h);
+            group = Root;
+            return b;
         }
 
         /// <summary>What a tall thing throws on the ground, away from the light.</summary>
@@ -151,14 +213,11 @@ namespace Chicago.Lab
         /// <summary>A prop in both treatments. `width` is the painted picture's width in map pixels.</summary>
         public LabProp Prop(string painted, float width, string pixel, Vector2 at, float turn = 0, float h = 0, int? order = null)
         {
-            var go = new GameObject(pixel);
-            go.transform.SetParent(Root, false);
             var p = new LabProp
             {
-                Renderer = go.AddComponent<SpriteRenderer>(), Painted = painted, Pixel = "Pixel/" + pixel, Turn = turn, Height = h, Pos = at,
-                PaintedTexel = width / LabArt.Texture(painted).width
+                Painted = painted, Pixel = "Pixel/" + pixel, Turn = turn, Height = h, Pos = at, Inside = inside,
+                Order = order ?? 1000 + Mathf.RoundToInt(at.y) * 2 - 1, PaintedTexel = width / LabArt.Texture(painted).width
             };
-            p.Renderer.sortingOrder = order ?? 1000 + Mathf.RoundToInt(at.y) * 2 - 1;
             Props.Add(p);
             return p;
         }
@@ -196,7 +255,7 @@ namespace Chicago.Lab
 
         public LampLight Light(Vector2 at, float radius, float energy, Color color, bool byNight = true, float flicker = 0)
         {
-            var l = new LampLight { Pos = at, Radius = radius, Energy = energy, Color = color, ByNight = byNight, Flicker = flicker };
+            var l = new LampLight { Pos = at, Radius = radius, Energy = energy, Color = color, ByNight = byNight, Flicker = flicker, Inside = inside, Clip = room };
             Lights.All.Add(l);
             return l;
         }
@@ -216,28 +275,30 @@ namespace Chicago.Lab
 
         public LabFigure Person(string who, Vector2 at, float degrees, bool seated = false)
         {
-            var f = new LabFigure(Root, who, at, degrees * Mathf.Deg2Rad) { Seated = seated, Walked = -1 };
+            var f = new LabFigure(this, who, at, degrees * Mathf.Deg2Rad) { Seated = seated, Walked = -1 };
             People.Add(f);
             return f;
         }
 
         public LabFigure Walker(string who, float speed, float offset, params Vector2[] route)
         {
-            var f = new LabFigure(Root, who, route[0], 0, route, speed, offset, 1.4f);
+            var f = new LabFigure(this, who, route[0], 0, route, speed, offset, 1.4f);
             People.Add(f);
             return f;
         }
 
-        public void Car(string name, float width, Vector2 at, float degrees, float speed = 0, float span = 0, float offset = 0)
+        public LabCar Car(string name, Vector2 at, float degrees, float speed = 0, float span = 0, float offset = 0)
         {
-            var car = new LabCar(this, name, width, at, degrees * Mathf.Deg2Rad, speed, span, offset);
+            var car = new LabCar(this, name, at, degrees * Mathf.Deg2Rad, speed, span, offset) { Inside = inside };
             Cars.Add(car);
+            float width = car.Width;
             if (speed == 0)
             {
                 bool across = Mathf.Abs(Mathf.Cos(car.Facing)) > .7f;
                 Vector2 s = across ? new Vector2(width - 6, width * .40f) : new Vector2(width * .40f, width - 6);
                 Solid.Add(new Rect(at - s / 2, s));
             }
+            return car;
         }
 
         /// <summary>Mist or smoke over a rectangle, thinning towards its edges.</summary>
@@ -246,6 +307,7 @@ namespace Chicago.Lab
             var m = new Material(Shader.Find("ChicagoLab/Mist")) { name = "mist" };
             m.SetColor("_Tone", tone);
             m.SetFloat("_Scale", scale);
+            m.SetFloat("_Indoors", inside != null ? 1 : 0);
             float e = Mathf.Min(r.width, r.height) * .22f;
             var o = Corners(r);
             var i = Corners(new Rect(r.x + e, r.y + e, r.width - 2 * e, r.height - 2 * e));
@@ -253,16 +315,21 @@ namespace Chicago.Lab
             for (int k = 0; k < 4; k++) { v[k] = LabMap.At(o[k], h); v[k + 4] = LabMap.At(i[k], h); c[k] = new Color(1, 1, 1, 0); c[k + 4] = Color.white; }
             var t = new List<int> { 4, 5, 6, 4, 6, 7 };
             for (int k = 0; k < 4; k++) { int j = (k + 1) % 4; t.AddRange(new[] { k, j, j + 4, k, j + 4, k + 4 }); }
-            return Surface(m, order, v, new Vector2[8], c, t.ToArray());
+            var mist = Single(m, order, v, new Vector2[8], c, t.ToArray());
+            Fogs.Add(mist.gameObject);
+            return mist;
         }
 
         // ------------------------------------------------------------------ style and time
 
-        public void Dress(bool pixel)
+        /// <summary>The props of one side in one treatment.</summary>
+        public void Dress(int side, bool pixel)
         {
             foreach (var p in Props)
             {
-                var r = p.Renderer;
+                var r = p.Renderers[side];
+                if (r == null) r = p.Renderers[side] = SideSprite(side, null, p.Pixel, p.Order);
+                r.enabled = p.Inside == null || p.Inside.IsOpen[side];
                 r.sprite = LabArt.Frame(pixel ? p.Pixel : p.Painted, 1, 1, 0);
                 r.sharedMaterial = LabArt.Sprite(pixel, lean: p.Height > 0 ? 0 : 30);
                 r.transform.localScale = Vector3.one * ((pixel ? LabMap.ArtPixel : p.PaintedTexel) * LabMap.Unit);
@@ -274,24 +341,35 @@ namespace Chicago.Lab
             }
         }
 
-        public void Tick(float time, PeopleStyle style, Vector2 focus, float dt)
+        /// <summary>Moves everything to where it is at a time; shared by both sides.</summary>
+        public void Tick(float time, Vector2 focus, float dt)
         {
-            foreach (var f in People) { f.Tick(time); f.Draw(style); }
+            foreach (var f in People) f.Tick(time);
             foreach (var c in Cars) c.Tick(time);
             foreach (var (r, a) in glows)
             {
                 var c = r.color;
-                c.a = a * Lights.Lamps;
+                c.a = a * Lights.Lamps * (Lights.Rain ? 1.15f : 1);
                 r.color = c;
             }
             foreach (var p in Props)
             {
                 if (!p.Canopy) continue;
                 float near = (p.Pos - focus).magnitude, want = near < p.Reach ? .38f : 1;
-                var c = p.Renderer.color;
-                c.a = dt <= 0 ? want : Mathf.MoveTowards(c.a, want, dt * 2.5f);
-                p.Renderer.color = c;
+                p.Alpha = dt <= 0 ? want : Mathf.MoveTowards(p.Alpha, want, dt * 2.5f);
+                foreach (var r in p.Renderers) if (r != null) r.color = new Color(1, 1, 1, p.Alpha);
             }
+        }
+
+        /// <summary>Shows one side's people and cars in its styles.</summary>
+        public void Draw(int side, PeopleStyle people, CarStyle cars)
+        {
+            foreach (var f in People)
+            {
+                var b = BuildingAt(f.Pos);
+                f.Draw(side, people, !HidePeople && (b == null || b.IsOpen[side]));
+            }
+            foreach (var c in Cars) c.Draw(side, cars, !HideCars && (c.Inside == null || c.Inside.IsOpen[side]));
         }
 
         /// <summary>The damp street smears each lamp's mirror image into a streak towards the viewer, as in the game.</summary>
@@ -331,56 +409,6 @@ namespace Chicago.Lab
                 }
             }
             return new Vector2(Mathf.Clamp(p.x, Limits.xMin, Limits.xMax), Mathf.Clamp(p.y, Limits.yMin, Limits.yMax));
-        }
-    }
-
-    /// <summary>A car, always in the detailed existing style; parked, or driving back and forth out of sight at each end.</summary>
-    public class LabCar
-    {
-        public readonly float Facing;
-        readonly Transform view;
-        readonly Vector2 at;
-        readonly float speed, span, offset, width;
-        readonly LampLight beam, tail;
-
-        public LabCar(LabStage stage, string name, float width, Vector2 at, float facing, float speed, float span, float offset)
-        {
-            this.at = at; this.speed = speed; this.span = span; this.offset = offset; this.width = width;
-            Facing = facing;
-            view = new GameObject(name).transform;
-            view.SetParent(stage.Root, false);
-            view.localRotation = LabMap.Turn(facing);
-            Part("soft_shadow", width * 1.28f, width * .66f, new Vector2(2, 2), 3, false);
-            string wheel = name.StartsWith("sedan_") ? "Ref/cars/sedan_wheel" : "Ref/cars/wheel";
-            foreach (int s in new[] { -1, 1 }) Part(wheel, width * .17f, width * .06f, new Vector2(width * .27f, width * .165f * s), 4, true);
-            var body = LabArt.Texture("Ref/cars/" + name);
-            Part("Ref/cars/" + name, width, width * body.height / body.width, Vector2.zero, 5, true);
-            view.position = LabMap.At(at);
-            if (speed <= 0) return;
-            beam = stage.Light(at, 74, .85f, new Color(1, .92f, .72f));
-            tail = stage.Light(at, 40, .5f, new Color(1, .2f, .12f));
-        }
-
-        void Part(string tex, float w, float h, Vector2 pos, int order, bool lit)
-        {
-            var r = new GameObject(tex).AddComponent<SpriteRenderer>();
-            r.transform.SetParent(view, false);
-            var t = LabArt.Texture(tex);
-            r.sprite = LabArt.Frame(tex, 1, 1, 0);
-            r.sharedMaterial = LabArt.Sprite(false, lit, lit ? .38f : 0, 30);
-            r.transform.localPosition = LabMap.At(pos);
-            r.transform.localScale = new Vector3(w / t.width, h / t.height, 1) * LabMap.Unit;
-            r.sortingOrder = order;
-        }
-
-        public void Tick(float time)
-        {
-            if (speed <= 0) return;
-            Vector2 f = LabMap.Direction(Facing), p = at + f * (Mathf.Repeat(time * speed + offset, span) - span * .5f);
-            view.position = LabMap.At(p);
-            beam.Pos = p + f * (width * .5f + 105);
-            beam.Along = f * 120;
-            tail.Pos = p - f * (width * .5f + 8);
         }
     }
 }

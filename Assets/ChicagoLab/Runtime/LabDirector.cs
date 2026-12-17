@@ -1,51 +1,120 @@
-using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
 
 namespace Chicago.Lab
 {
-    /// <summary>What the lab compares, on the number keys.</summary>
+    /// <summary>How people and furniture are drawn, on keys 1 to 4.</summary>
     public enum Look { Current, Overhead, PixelPeople, Hybrid }
 
-    /// <summary>Runs one exhibit: Danny, the camera, the switches and the key list.</summary>
+    /// <summary>One side of the screen: what it shows the same world in. People, cars and roofs are chosen apart from each other.</summary>
+    public class Side
+    {
+        public Look Look;
+        public CarStyle Cars;
+        public bool Cut;
+    }
+
+    /// <summary>Runs one exhibit: Danny, the cameras, the switches and what is written over the picture.</summary>
     public class LabDirector : MonoBehaviour
     {
         public Exhibit exhibit;
 
-        static Look look = Look.Current;
+        // kept from scene to scene. The right side starts as the strongest contrast to the left
+        static readonly Side[] sides = { new(), new() { Look = Look.Hybrid, Cars = CarStyle.Pixel } };
+        static bool split, fog = true, rain;
+        static int chosen, help = 1;        // the side the keys work on; 1: one line of status, 2: all the keys as well, 0: nothing
         static Hour hour = Hour.Night;
-        static bool fog = true, help = true;
-        static readonly string[] Looks = { "Current art", "Overhead figures (0°)", "Pixel people", "Hybrid: pixel people and props" };
+
+        public static readonly string[] Looks = { "Current art", "Overhead figures 0°", "Pixel people", "Pixel people and props" };
+        public static readonly string[] CarNames = { "Painted cars", "Refined cars", "Pixel cars", "Hybrid cars" };
         static readonly string[] Exhibits = { "Line-up", "Street", "Speakeasy", "Cemetery" };
 
         public LabStage Stage { get; private set; }
-        public Camera View { get; private set; }
+        public readonly Camera[] Views = new Camera[LabStage.Sides];
         public Vector2 Eye;
         public float Zoom = LabMap.FootZoom, Clock;
         public bool Manual;         // the screenshot and benchmark runs drive everything themselves
 
         LabFigure danny;
-        GUIStyle text, title;
+        Transform pane;
+        GUIStyle text, title, small;
+        int styled;
         float frames, frameTime, shownFps;
 
-        public Look Look { get => look; set { look = value; Stage?.Dress(look == Look.Hybrid); } }
-        public Hour Hour { get => hour; set { hour = value; Stage.Lights.Hour = value; } }
-        public bool Fog { get => fog; set { fog = value; var f = Stage.Root.Find("Fog"); if (f != null) f.gameObject.SetActive(value); } }
-        public static PeopleStyle People(Look l) => l switch { Look.Current => PeopleStyle.Baked10, Look.Overhead => PeopleStyle.Baked0, _ => PeopleStyle.Pixel };
+        public int Shown => split ? 2 : 1;
+        public int Chosen => split ? chosen : 0;
+        public Side SideOf(int i) => sides[i];
         public LabFigure Danny => danny;
+        public int Help { get => help; set => help = value; }
+        public static PeopleStyle People(Look l) => l switch { Look.Current => PeopleStyle.Baked10, Look.Overhead => PeopleStyle.Baked0, _ => PeopleStyle.Pixel };
+
+        public void SetLook(int side, Look l) { sides[side].Look = l; Stage.Dress(side, l == Look.Hybrid); }
+        public void SetCars(int side, CarStyle c) => sides[side].Cars = c;
+        public void SetCut(int side, bool cut) => sides[side].Cut = cut;
+        public Hour Hour { get => hour; set { hour = value; Stage.Lights.Hour = value; } }
+        public bool Fog { get => fog; set { fog = value; foreach (var f in Stage.Fogs) f.SetActive(value); } }
+        public bool Rain { get => rain; set { rain = value; Stage.Lights.Rain = value; if (pane != null) pane.gameObject.SetActive(value); } }
+
+        /// <summary>One picture, or the same one twice side by side.</summary>
+        public bool Split
+        {
+            get => split;
+            set
+            {
+                split = value;
+                for (int i = 0; i < Views.Length; i++)
+                {
+                    Views[i].enabled = i < Shown;
+                    Views[i].rect = value ? new Rect(i * .5f, 0, .5f, 1) : new Rect(0, 0, 1, 1);
+                    Stage.SideRoot[i].gameObject.SetActive(i < Shown);
+                    if (i < Shown) Stage.Dress(i, sides[i].Look == Look.Hybrid);
+                }
+                Stage.Open(Cuts(), Shown, danny?.Pos, true);
+            }
+        }
+
+        static bool[] Cuts() => new[] { sides[0].Cut, sides[1].Cut };
 
         void Awake()
         {
             Application.targetFrameRate = -1;
-            View = new GameObject("Camera") { tag = "MainCamera" }.AddComponent<Camera>();
-            View.clearFlags = CameraClearFlags.SolidColor;
-            View.backgroundColor = Color.black;
-            // the same view as the game's, so heights lean the same way: 720 map pixels across from 950 up at zoom 1
-            View.fieldOfView = 2 * Mathf.Atan(LabMap.ViewHeight / 2 / LabMap.EyeHeight) * Mathf.Rad2Deg;
-            View.nearClipPlane = 2;
-            View.farClipPlane = 80;
+            for (int i = 0; i < Views.Length; i++)
+            {
+                var v = Views[i] = new GameObject("Camera " + i) { tag = i == 0 ? "MainCamera" : "Untagged" }.AddComponent<Camera>();
+                v.clearFlags = CameraClearFlags.SolidColor;
+                v.backgroundColor = Color.black;
+                // the same view as the game's, so heights lean the same way: 720 map pixels across from 950 up at zoom 1
+                v.fieldOfView = 2 * Mathf.Atan(LabMap.ViewHeight / 2 / LabMap.EyeHeight) * Mathf.Rad2Deg;
+                v.nearClipPlane = 2;
+                v.farClipPlane = 80;
+                v.depth = i;
+                v.cullingMask = 1 | 1 << (LabStage.FirstLayer + i);
+            }
+            pane = Pane();
+            RenderPipelineManager.beginCameraRendering += Light;
             Show(exhibit);
             if (GetComponent<LabCapture>() == null) gameObject.AddComponent<LabCapture>();
+        }
+
+        void Light(ScriptableRenderContext _, Camera camera)
+        {
+            for (int i = 0; i < Views.Length; i++) if (camera == Views[i]) Stage.Lights.Apply(i);
+        }
+
+        /// <summary>What the rain is drawn on: it always covers the view.</summary>
+        static Transform Pane()
+        {
+            var go = new GameObject("Rain");
+            go.AddComponent<MeshFilter>().sharedMesh = new Mesh
+            {
+                vertices = new[] { new Vector3(-.5f, -.5f), new Vector3(.5f, -.5f), new Vector3(.5f, .5f), new Vector3(-.5f, .5f) },
+                uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) }, triangles = new[] { 0, 1, 2, 0, 2, 3 }
+            };
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = new Material(Shader.Find("ChicagoLab/Rain"));
+            r.sortingOrder = LabStage.Haze + 100;
+            return go.transform;
         }
 
         public void Show(Exhibit e)
@@ -60,11 +129,11 @@ namespace Chicago.Lab
             danny = null;
             if (e != Exhibit.LineUp)
             {
-                danny = new LabFigure(Stage.Root, "mercer", Stage.Start, Stage.StartFacing) { Walked = -1 };
+                danny = new LabFigure(Stage, "mercer", Stage.Start, Stage.StartFacing) { Walked = -1 };
                 Stage.People.Add(danny);
             }
             Eye = e == Exhibit.LineUp ? Stage.Shots[0].at : Stage.Start;
-            Look = look; Hour = hour; Fog = fog;
+            Split = split; Hour = hour; Fog = fog; Rain = rain;
         }
 
         void Update()
@@ -83,14 +152,20 @@ namespace Chicago.Lab
         {
             var k = Keyboard.current;
             if (k == null) return;
-            if (k.digit1Key.wasPressedThisFrame) Look = Look.Current;
-            if (k.digit2Key.wasPressedThisFrame) Look = Look.Overhead;
-            if (k.digit3Key.wasPressedThisFrame) Look = Look.PixelPeople;
-            if (k.digit4Key.wasPressedThisFrame) Look = Look.Hybrid;
+            for (int i = 0; i < 4; i++)
+            {
+                if (k[Key.Digit1 + i].wasPressedThisFrame) SetLook(Chosen, (Look)i);
+                if (k[Key.Digit5 + i].wasPressedThisFrame) SetCars(Chosen, (CarStyle)i);
+            }
+            if (k.vKey.wasPressedThisFrame) SetCut(Chosen, !sides[Chosen].Cut);
+            if (k.xKey.wasPressedThisFrame) Split = !split;
+            if (split && k.qKey.wasPressedThisFrame) chosen = 0;
+            if (split && k.eKey.wasPressedThisFrame) chosen = 1;
             if (k.lKey.wasPressedThisFrame) Hour = (Hour)(((int)hour + 1) % 3);
+            if (k.rKey.wasPressedThisFrame) Rain = !rain;
             if (k.fKey.wasPressedThisFrame) Fog = !fog;
             if (k.pKey.wasPressedThisFrame) Stage.Lights.PixelLight = !Stage.Lights.PixelLight;
-            if (k.hKey.wasPressedThisFrame) help = !help;
+            if (k.hKey.wasPressedThisFrame) help = (help + 1) % 3;
             if (k.tabKey.wasPressedThisFrame) { Show((Exhibit)(((int)exhibit + (k.shiftKey.isPressed ? 3 : 1)) % 4)); return; }
             if (k.escapeKey.wasPressedThisFrame) Application.Quit();
             if (k.zKey.wasPressedThisFrame) Zoom = LabMap.FootZoom;
@@ -105,56 +180,137 @@ namespace Chicago.Lab
             if (danny == null)
             {
                 Eye += go * (300 * dt / Zoom);
+                Eye = new Vector2(Mathf.Clamp(Eye.x, Stage.Limits.xMin, Stage.Limits.xMax), Mathf.Clamp(Eye.y, Stage.Limits.yMin, Stage.Limits.yMax));
                 return;
             }
+            Walk(go, k.shiftKey.isPressed, dt);
+        }
+
+        /// <summary>Danny takes a step, round whatever is in his way.</summary>
+        public void Walk(Vector2 go, bool run, float dt)
+        {
             if (go == Vector2.zero) { danny.Walked = -1; danny.Speed = 0; return; }
             go.Normalize();
-            danny.Speed = k.shiftKey.isPressed ? 190 : 108;
+            danny.Speed = run ? 190 : 108;
             danny.Walked = Mathf.Max(0, danny.Walked) + danny.Speed * dt;
             float want = Mathf.Atan2(go.y, go.x);
             danny.Facing = Mathf.MoveTowardsAngle(danny.Facing * Mathf.Rad2Deg, want * Mathf.Rad2Deg, 900 * dt) * Mathf.Deg2Rad;
             danny.Pos = Stage.Clear(danny.Pos + go * (danny.Speed * dt), 9);
         }
 
-        /// <summary>Puts everything where it is at `Clock` and works out the light.</summary>
+        /// <summary>Puts everything where it is at `Clock` and works out the light, once for the world and once for each side's styles.</summary>
         public void Step(float dt)
         {
-            Stage.Tick(Clock, People(look), danny?.Pos ?? new Vector2(1e6f, 0), dt);
+            Stage.Open(Cuts(), Shown, danny?.Pos);
+            Stage.Tick(Clock, danny?.Pos ?? new Vector2(1e6f, 0), dt);
             float height = LabMap.EyeHeight / Zoom;
-            View.transform.position = LabMap.At(Eye, height);
-            View.transform.rotation = Quaternion.identity;
             Stage.Streaks(Eye, height);
-            Stage.Lights.Render(View, Eye, height, Clock);
+            for (int i = 0; i < Shown; i++)
+            {
+                Views[i].transform.position = LabMap.At(Eye, height);
+                Stage.Draw(i, People(sides[i].Look), sides[i].Cars);
+                Stage.Lights.Render(i, Stage.Buildings, Views[i], Eye, height, Zoom, Clock);
+            }
+            float high = LabMap.ViewHeight / Zoom * LabMap.Unit;
+            pane.position = LabMap.At(Eye);
+            pane.localScale = new Vector3(high * Views[0].aspect, high, 1);
         }
 
-        public static GUIStyle Style(int size) => new()
+        // ------------------------------------------------------------------ what is written over the picture
+
+        public static GUIStyle Style(int size, TextAnchor anchor = TextAnchor.UpperLeft) => new()
         {
-            font = Resources.Load<Font>("Lab/Fonts/Fredoka"), fontSize = size, normal = { textColor = new Color(.96f, .92f, .82f) }
+            font = Resources.Load<Font>("Lab/Fonts/Fredoka"), fontSize = size, alignment = anchor, normal = { textColor = new Color(.96f, .92f, .82f) }
         };
+
+        string Describe(int i) => exhibit == Exhibit.LineUp ? "every style side by side" : $"{Looks[(int)sides[i].Look]}  +  {CarNames[(int)sides[i].Cars]}";
+        string Roofs(int i) => exhibit == Exhibit.LineUp ? "" : sides[i].Cut ? "  ·  cutaway" : "  ·  roofs on";
+        string Weather => $"{Exhibits[(int)exhibit]}  ·  {hour}{(rain ? "  ·  Rain" : "")}{(fog ? "  ·  Fog" : "")}";
+
+        static void Box(Rect r, float alpha = .5f)
+        {
+            GUI.color = new Color(0, 0, 0, alpha);
+            GUI.DrawTexture(r, Texture2D.whiteTexture);
+            GUI.color = Color.white;
+        }
 
         void OnGUI()
         {
-            if (Manual) return;
-            float k = Screen.height / 1080f;
-            text ??= Style(Mathf.RoundToInt(22 * k));
-            title ??= Style(Mathf.RoundToInt(34 * k));
-            if (exhibit == Exhibit.LineUp)
-                for (int i = 0; i < 3; i++)
+            if (Manual || Event.current.type != EventType.Repaint) return;
+            float k = Screen.height / 1080f, w = Screen.width, h = Screen.height;
+            if (styled != Screen.height)
+            {
+                styled = Screen.height;
+                small = Style(Mathf.RoundToInt(19 * k), TextAnchor.MiddleCenter);
+                text = Style(Mathf.RoundToInt(19 * k));
+                title = Style(Mathf.RoundToInt(22 * k));
+            }
+            if (exhibit == Exhibit.LineUp) Labels(k);
+            if (split)
+            {
+                GUI.color = new Color(.96f, .92f, .82f, .8f);
+                GUI.DrawTexture(new Rect(w / 2 - 1, 0, 2, h), Texture2D.whiteTexture);
+                GUI.color = Color.white;
+            }
+            if (help == 0) return;
+            if (split)
+            {
+                // each side names its own styles; the one the keys work on is underlined
+                for (int i = 0; i < 2; i++)
                 {
-                    Vector3 p = View.WorldToScreenPoint(LabMap.At(new Vector2(-470, LabScenes.LineRows[i] + 34)));
-                    GUI.Label(new Rect(p.x, Screen.height - p.y, 800 * k, 40 * k), new[] { "A  Current: baked, tilted 10°", "B  Overhead: baked, 0°", "C  Pixel art" }[i], text);
+                    string line = (i == 0 ? "LEFT   " : "RIGHT   ") + Describe(i) + Roofs(i);
+                    float wide = small.CalcSize(new GUIContent(line)).x + 28 * k;
+                    var r = new Rect(w * (i * .5f + .25f) - wide / 2, 8 * k, wide, 34 * k);
+                    Box(r);
+                    GUI.Label(r, line, small);
+                    if (i != chosen) continue;
+                    GUI.color = new Color(1, .74f, .3f);
+                    GUI.DrawTexture(new Rect(r.x, r.yMax, r.width, 3 * k), Texture2D.whiteTexture);
+                    GUI.color = Color.white;
                 }
-            if (!help) return;
-            GUI.color = new Color(0, 0, 0, .55f);
-            GUI.DrawTexture(new Rect(0, 0, 560 * k, 330 * k), Texture2D.whiteTexture);
-            GUI.color = Color.white;
-            GUI.Label(new Rect(20 * k, 14 * k, 460 * k, 40 * k), Exhibits[(int)exhibit], title);
-            string on = exhibit == Exhibit.LineUp ? "all three side by side" : Looks[(int)look];
-            GUI.Label(new Rect(20 * k, 62 * k, 530 * k, 270 * k),
-                $"{on}\n{hour}, fog {(fog ? "on" : "off")}, zoom {Zoom:0.00}, {shownFps:0} fps\n\n" +
-                "1 current   2 overhead   3 pixel people   4 hybrid\nTab   next scene\nWASD, Shift   walk, run\nL   day, dusk, night     F   fog\nWheel   zoom     Z   game zoom\nP   light per art pixel     H   hide this", text);
+                string state = $"Split-screen on  ·  {Weather}" + (help == 2 ? $"      Q left   E right   1-4 people   5-8 cars   V roofs   X one picture   {shownFps:0} fps" : "");
+                float s = small.CalcSize(new GUIContent(state)).x + 28 * k;
+                var b = new Rect(w / 2 - s / 2, h - 42 * k, s, 34 * k);
+                Box(b);
+                GUI.Label(b, state, small);
+                return;
+            }
+            string now = Weather + Roofs(0), style = Describe(0);
+            if (help == 1)
+            {
+                string line = $"{now}      {style}      H   all keys";
+                var r = new Rect(8 * k, 8 * k, small.CalcSize(new GUIContent(line)).x + 24 * k, 34 * k);
+                Box(r);
+                GUI.Label(r, line, small);
+                return;
+            }
+            Box(new Rect(8 * k, 8 * k, 510 * k, 330 * k));
+            GUI.Label(new Rect(22 * k, 16 * k, 480 * k, 30 * k), now, title);
+            GUI.Label(new Rect(22 * k, 46 * k, 480 * k, 30 * k), $"{style}", title);
+            GUI.Label(new Rect(22 * k, 84 * k, 480 * k, 250 * k),
+                "1 current   2 overhead   3 pixel people   4 and props\n5 painted   6 refined   7 pixel cars   8 hybrid cars\nV   roofs on, cutaway\nX   split-screen   (Q, E choose a side)\n" +
+                "Tab   next scene      WASD, Shift   walk, run\nL   day, dusk, night      R   rain      F   fog\nWheel   zoom      Z   game zoom      P   light per art pixel\nH   hide this      Esc   quit\n" +
+                $"zoom {Zoom:0.00}   {shownFps:0} fps", text);
         }
 
-        void OnDestroy() => Stage?.Lights.Dispose();
+        void Labels(float k)
+        {
+            void At(Vector2 at, string s)
+            {
+                for (int i = 0; i < Shown; i++)
+                {
+                    Vector3 p = Views[i].WorldToScreenPoint(LabMap.At(at));
+                    if (Views[i].pixelRect.Contains(p)) GUI.Label(new Rect(p.x, Screen.height - p.y, 800 * k, 40 * k), s, text);
+                }
+            }
+            for (int i = 0; i < 3; i++) At(new Vector2(-470, LabScenes.LineRows[i] + 34), new[] { "A  Current: baked, tilted 10°", "B  Overhead: baked, 0°", "C  Pixel art" }[i]);
+            for (int i = 0; i < 4; i++) At(new Vector2(-480, LabScenes.CarRows + i * 62 - 8), $"{i + 5}  " + CarNames[i]);
+        }
+
+        void OnDestroy()
+        {
+            RenderPipelineManager.beginCameraRendering -= Light;
+            Stage?.Lights.Dispose();
+        }
     }
 }

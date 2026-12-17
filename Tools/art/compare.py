@@ -1,8 +1,9 @@
-"""Turns the player's own captures into the report's labelled side-by-sides and readability figures.
+"""Turns the player's own captures into the report's labelled side-by-sides and contrast figures.
 
-    python Tools/art/compare.py <shots folder> <clips folder>
+    python Tools/art/compare.py <shots folder> <clips folder> <tour folder>
 
-Every picture is cut out of an unretouched capture of the built player (-shots, -clips); only labels are added.
+Every picture is cut out of an unretouched capture of the built player (-shots, -clips, -tour); only labels are added.
+The pictures of v0.1 in docs/screenshots were made by the version of this script in commit 7b6efa4.
 """
 import json
 import os
@@ -10,24 +11,27 @@ import subprocess
 import sys
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-OUT = os.path.join(ROOT, "docs", "screenshots")
+OUT = os.path.join(ROOT, "docs", "screenshots", "v0.2")
 FONT = os.path.join(ROOT, "Assets", "ChicagoLab", "Resources", "Lab", "Fonts", "Fredoka.ttf")
-LOOKS = (("current", "Existing style"), ("overhead", "Overhead 0° figures"), ("pixelpeople", "Pixel people"), ("hybrid", "Hybrid: pixel people + props"))
+CARS = (("painted", "5  Painted (original)"), ("refined", "6  Refined painted"), ("pixel", "7  Pixel"), ("hybrid", "8  Hybrid"))
+PEOPLE = (("current", "1  Current"), ("overhead", "2  Overhead"), ("pixelpeople", "3  Pixel people"), ("hybrid", "4  Pixel people and props"))
+PAIRS = (("current_painted", "1 + 5  Current people, painted cars"), ("pixelpeople_refined", "3 + 6  Pixel people, refined cars"),
+         ("pixelpeople_pixel", "3 + 7  Pixel people, pixel cars"), ("hybrid_hybrid", "4 + 8  Pixel people and props, hybrid cars"))
+ENDS = (("current_painted", "1 + 5  Painted"), ("hybrid_pixel", "4 + 7  Pixel people, furniture and cars"))
 BACK, INK = (20, 20, 24), (240, 228, 200)
 
 
 def label(text, size=26):
     font = ImageFont.truetype(FONT, size)
-    w = int(font.getlength(text)) + 24
-    img = Image.new("RGB", (w, size + 16), BACK)
+    img = Image.new("RGB", (int(font.getlength(text)) + 24, size + 16), BACK)
     ImageDraw.Draw(img).text((12, 5), text, font=font, fill=INK)
     return img
 
 
-def grid(tiles, cols, name, gap=8, quality=91):
+def grid(tiles, cols, name, gap=8, quality=90):
     top = 42                                    # the labels stand above the pictures, not on them
     w, h = tiles[0][1].size[0], tiles[0][1].size[1] + top
     rows = (len(tiles) + cols - 1) // cols
@@ -48,57 +52,69 @@ def lab(img):
     return np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], -1)
 
 
-def main(shots, clips):
+def main(shots, clips, tour):
     os.makedirs(OUT, exist_ok=True)
     shot = lambda n: Image.open(os.path.join(shots, n + ".png")).convert("RGB")
 
-    # the same four people, three ways
-    wide, close = shot("lineup_wide_day_current"), shot("lineup_close_day_current")
-    rows = [("A  Current: baked, tilted 10°", 282), ("B  Overhead: baked, 0°", 492), ("C  Pixel art", 676)]
-    grid([(t, wide.crop((200, y, 1600, y + 110))) for t, y in rows], 1, "01_lineup_game_scale.png")
-    grid([(t, close.crop((400, y, 1920, y + 190))) for t, y in (("A  Current: baked, tilted 10°", 40), ("B  Overhead: baked, 0°", 464), ("C  Pixel art", 826))], 1, "02_lineup_2x.png")
-
-    four = lambda base, box, name, size=None: grid([(t, (shot(f"{base}_{k}").crop(box) if size is None else shot(f"{base}_{k}").crop(box).resize(size, Image.LANCZOS))) for k, t in LOOKS], 2, name)
-    four("street_wide_night", (540, 270, 1500, 810), "03_street_night_game_scale.jpg")
-    four("street_wide_day", (540, 270, 1500, 810), "04_street_day_game_scale.jpg")
-    four("street_close_night", (300, 260, 1500, 860), "05_street_night_2x.jpg")
-    four("speakeasy_wide_night", (340, 160, 1590, 920), "06_speakeasy_game_scale.jpg")
-    four("cemetery_gate_night", (480, 90, 1440, 810), "07_cemetery_gate_night_game_scale.jpg")
-    pair = lambda base, box, name: grid([(t, shot(f"{base}_{k}").crop(box)) for k, t in (LOOKS[0], LOOKS[3])], 1, name)
-    pair("cemetery_graves_day", (200, 140, 1720, 900), "08_cemetery_graves_2x.jpg")
-    grid([(h.capitalize(), shot(f"cemetery_block_{h}_current").resize((1280, 720), Image.LANCZOS)) for h in ("day", "dusk", "night")], 1, "09_cemetery_block_hours.jpg")
-    grid([("Driving zoom 0.97: 1 art pixel = 1.6 screen pixels", shot("street_driving_night_hybrid").crop((700, 330, 1180, 600)).resize((1440, 810), Image.NEAREST)),
-          ("On-foot zoom 1.2: exactly 2 screen pixels", shot("street_wide_night_hybrid").crop((760, 300, 1240, 570)).resize((1440, 810), Image.NEAREST))], 1, "10_pixel_zoom_3x.png")
-    for n in ("street_wide_night_current", "street_wide_night_hybrid", "speakeasy_wide_night_hybrid", "cemetery_chapel_day_current", "cemetery_chapel_night_hybrid", "cemetery_gate_night_current", "cemetery_block_dusk_current"):
-        shot(n).save(os.path.join(OUT, "full_" + n + ".jpg"), quality=90, subsampling=0)
-
-    # how far people stand out from what is behind them, without their shadows: a soft shadow would pull the average down
-    table = {}
-    for base in ("street_wide_day", "street_wide_dusk", "street_wide_night", "speakeasy_wide_night", "cemetery_gate_day", "cemetery_gate_night"):
-        line = {}
-        for k, _ in LOOKS:
-            a = shot(f"{base}_{k}_bare")
-            b = shot(f"{base}_{'hybrid' if k == 'hybrid' else 'current'}_empty")
-            on = np.abs(np.asarray(a).astype(int) - np.asarray(b).astype(int)).max(-1) > 8
-            d = np.sqrt(((lab(a)[on] - lab(b)[on]) ** 2).sum(-1))
-            line[k] = {"deltaE": round(float(d.mean()), 1), "pixels": int(on.sum())}
-        table[base] = line
-        print(base, line)
-    with open(os.path.join(OUT, "readability.json"), "w", encoding="utf8") as f:
+    # ---- how far cars and people stand out from what is behind them, without their shadows
+    raw = lambda n: np.asarray(shot(n)).astype(int)
+    def where(a, b, t=4):                       # the area they cover, small holes closed
+        m = Image.fromarray((np.abs(raw(a) - raw(b)).max(-1) > t).astype(np.uint8) * 255)
+        return m.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5))
+    def measure(a, b, mask):
+        d = np.sqrt(((lab(shot(a)) - lab(shot(b))) ** 2).sum(-1))
+        on = np.asarray(mask) > 0
+        rim = on & ~(np.asarray(mask.filter(ImageFilter.MinFilter(9))) > 0)         # the outer 4 screen pixels
+        return {"all": round(float(d[on].mean()), 1), "edge": round(float(d[rim].mean()), 1), "pixels": int(on.sum())}
+    table = {"cars": {}, "people": {}}
+    for view, seen, skies in (("street_wide", "day", ("day", "dusk", "night", "night_rain")), ("speakeasy_front", "day", ("day", "night", "night_rain")),
+                              ("cemetery_gate", "day", ("day", "night", "night_rain")), ("speakeasy_garage", "night", ("night",))):
+        masks = {k: where(f"m_{view}_{seen}_cars_{k}", f"m_{view}_{seen}_cars_none") for k, _ in CARS}
+        for sky in skies:
+            table["cars"][f"{view}_{sky}"] = {k: measure(f"m_{view}_{sky}_cars_{k}", f"m_{view}_{sky}_cars_none", masks[k]) for k, _ in CARS}
+    nobody = lambda k: "hybrid" if k == "hybrid" else "current"
+    for view, seen, skies in (("street_wide", "day", ("day", "night", "night_rain")), ("street_north", "day", ("day", "night")), ("cemetery_nave", "night", ("night",))):
+        masks = {k: where(f"m_{view}_{seen}_people_{k}", f"m_{view}_{seen}_nobody_{nobody(k)}") for k, _ in PEOPLE}
+        for sky in skies:
+            table["people"][f"{view}_{sky}"] = {k: measure(f"m_{view}_{sky}_people_{k}", f"m_{view}_{sky}_nobody_{nobody(k)}", masks[k]) for k, _ in PEOPLE}
+    for kind, names, base in (("cars", CARS, "painted"), ("people", PEOPLE, "current")):
+        print("\n" + kind, "| contrast, and against", base, "| the same at the edge")
+        for view, line in table[kind].items():
+            print(f"{view:28}", "  ".join(f"{k} {line[k]['all']:5} {100 * line[k]['all'] / line[base]['all'] - 100:+4.0f}% edge {line[k]['edge']:5} {100 * line[k]['edge'] / line[base]['edge'] - 100:+4.0f}%" for k, _ in names))
+    with open(os.path.join(OUT, "contrast.json"), "w", encoding="utf8") as f:
         json.dump(table, f, indent=1)
 
-    # moving pictures
-    def film(inputs, graph, name, fps, colours=160):
+    # ---- pictures
+    box = (310, 220, 1640, 740)
+    grid([("Rows: 5 painted, 6 refined, 7 pixel, 8 hybrid.  By day, game scale", shot("lineup_cars_day_current_painted").crop(box)),
+          ("Under a lamp in the rain at night", shot("lineup_cars_night_rain_current_painted").crop(box))], 1, "01_cars_game_scale.png")
+    grid([("2x", shot("lineup_carsclose_day_current_painted").crop((440, 140, 1920, 930)))], 1, "02_cars_2x.png")
+    four = lambda base, box, name: grid([(t, shot(f"{base}_{k}").crop(box)) for k, t in PAIRS], 2, name)
+    four("street_wide_night", (600, 350, 1560, 890), "03_street_night.jpg")
+    four("street_wide_day", (600, 350, 1560, 890), "04_street_day.jpg")
+    four("street_wide_night_rain", (600, 350, 1560, 890), "05_street_rain.jpg")
+    four("street_close_night_rain", (300, 200, 1620, 900), "06_street_rain_2x.jpg")
+    two = lambda base, box, name, ends=ENDS: grid([(t, shot(f"{base}_{k}").crop(box)) for k, t in ends], 1, name)
+    grid([("V off: roofs on", shot("street_north_day_current_painted")), ("V on: cutaway", shot("street_north_day_cut_current_painted"))], 1, "07_cutaway_day.jpg")
+    two("street_north_night_cut", (0, 60, 1500, 640), "08_rooms_north_night.jpg")
+    two("street_south_night_cut", (0, 540, 1720, 1080), "09_rooms_south_night.jpg")
+    grid([(t, shot(f"speakeasy_garageclose_night_cut_{k}").crop((480, 260, 1440, 1000))) for k, t in PAIRS], 2, "10_garage_2x.jpg")
+    two("cemetery_nave_night_cut", (560, 60, 1360, 800), "11_chapel_2x.jpg")
+    for n, to in (("tour_05_split_rain", "12_split_screen_rain.jpg"), ("tour_06_garage_split", "13_split_screen_garage.jpg"), ("tour_04_split_roofs_one_side", "14_split_screen_roofs.jpg"), ("tour_01_keys", "15_keys.jpg")):
+        Image.open(os.path.join(tour, n + ".png")).convert("RGB").save(os.path.join(OUT, to), quality=90, subsampling=0)
+
+    # ---- moving pictures; WebP, because the 256 colours of a GIF would change the art being compared
+    def film(inputs, graph, name, fps):
         args = ["ffmpeg", "-y", "-loglevel", "error"]
         for i in inputs:
             args += ["-framerate", str(fps), "-i", os.path.join(clips, i)]
-        args += ["-filter_complex", graph + f",split[a][b];[a]palettegen=max_colors={colours}:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle", "-loop", "0", os.path.join(OUT, name)]
+        args += ["-filter_complex", graph, "-c:v", "libwebp_anim", "-quality", "82", "-compression_level", "6", "-loop", "0", os.path.join(OUT, name)]
         subprocess.run(args, check=True)
         print(name, os.path.getsize(os.path.join(OUT, name)) // 1024, "KB")
-    film(["walk_%03d.png"], "[0:v]crop=1560:700:20:100,scale=1200:-1:flags=lanczos", "walk_cycles.gif", 12.5, 96)
-    for scene, box in (("street", "640:400:300:150"), ("speakeasy", "640:400:240:110"), ("cemetery", "640:400:320:230")):
-        film([f"{scene}_current_%03d.png", f"{scene}_hybrid_%03d.png"], f"[0:v]crop={box}[l];[1:v]crop={box}[r];[l][r]hstack,fps=12.5", f"motion_{scene}_current_vs_hybrid.gif", 25)
+    film(["spin_%03d.png"], "[0:v]crop=1240:260:20:70", "cars_turning.webp", 12.5)
+    film(["corner_painted_%03d.png", "corner_pixel_%03d.png"], "[0:v]crop=640:480:320:120[l];[1:v]crop=640:480:320:120[r];[l][r]hstack,fps=12.5", "rain_painted_vs_pixel.webp", 25)
+    film(["indoors_%03d.png"], "[0:v]fps=12.5", "walking_indoors_split_screen.webp", 25)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(*sys.argv[1:4])

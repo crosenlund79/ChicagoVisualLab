@@ -1,0 +1,380 @@
+{
+ "cars": {
+  "street_wide_day": {
+   "painted": {
+    "all": 27.2,
+    "edge": 22.3,
+    "pixels": 78493
+   },
+   "refined": {
+    "all": 30.0,
+    "edge": 23.9,
+    "pixels": 80199
+   },
+   "pixel": {
+    "all": 28.3,
+    "edge": 22.1,
+    "pixels": 88713
+   },
+   "hybrid": {
+    "all": 28.1,
+    "edge": 24.1,
+    "pixels": 78775
+   }
+  },
+  "street_wide_dusk": {
+   "painted": {
+    "all": 24.2,
+    "edge": 19.7,
+    "pixels": 78493
+   },
+   "refined": {
+    "all": 26.6,
+    "edge": 21.0,
+    "pixels": 80199
+   },
+   "pixel": {
+    "all": 25.4,
+    "edge": 19.8,
+    "pixels": 88713
+   },
+   "hybrid": {
+    "all": 24.8,
+    "edge": 21.3,
+    "pixels": 78775
+   }
+  },
+  "street_wide_night": {
+   "painted": {
+    "all": 22.8,
+    "edge": 18.5,
+    "pixels": 78493
+   },
+   "refined": {
+    "all": 25.2,
+    "edge": 19.6,
+    "pixels": 80199
+   },
+   "pixel": {
+    "all": 23.9,
+    "edge": 18.3,
+    "pixels": 88713
+   },
+   "hybrid": {
+    "all": 23.4,
+    "edge": 20.1,
+    "pixels": 78775
+   }
+  },
+  "street_wide_night_rain": {
+   "painted": {
+    "all": 18.9,
+    "edge": 15.1,
+    "pixels": 78493
+   },
+   "refined": {
+    "all": 21.1,
+    "edge": 16.2,
+    "pixels": 80199
+   },
+   "pixel": {
+    "all": 20.1,
+    "edge": 15.1,
+    "pixels": 88713
+   },
+   "hybrid": {
+    "all": 19.5,
+    "edge": 16.5,
+    "pixels": 78775
+   }
+  },
+  "speakeasy_front_day": {
+   "painted": {
+    "all": 26.4,
+    "edge": 19.1,
+    "pixels": 38606
+   },
+   "refined": {
+    "all": 29.2,
+    "edge": 20.7,
+    "pixels": 39398
+   },
+   "pixel": {
+    "all": 27.9,
+    "edge": 18.6,
+    "pixels": 43608
+   },
+   "hybrid": {
+    "all": 27.5,
+    "edge": 21.4,
+    "pixels": 38677
+   }
+  },
+  "speakeasy_front_night": {
+   "painted": {
+    "all": 24.6,
+    "edge": 17.7,
+    "pixels": 38606
+   },
+   "refined": {
+    "all": 27.3,
+    "edge": 19.0,
+    "pixels": 39398
+   },
+   "pixel": {
+    "all": 26.1,
+    "edge": 17.2,
+    "pixels": 43608
+   },
+   "hybrid": {
+    "all": 25.4,
+    "edge": 19.7,
+    "pixels": 38677
+   }
+  },
+  "speakeasy_front_night_rain": {
+   "painted": {
+    "all": 21.4,
+    "edge": 15.3,
+    "pixels": 38606
+   },
+   "refined": {
+    "all": 23.9,
+    "edge": 16.5,
+    "pixels": 39398
+   },
+   "pixel": {
+    "all": 23.0,
+    "edge": 15.2,
+    "pixels": 43608
+   },
+   "hybrid": {
+    "all": 22.1,
+    "edge": 17.1,
+    "pixels": 38677
+   }
+  },
+  "cemetery_gate_day": {
+   "painted": {
+    "all": 29.1,
+    "edge": 22.6,
+    "pixels": 44455
+   },
+   "refined": {
+    "all": 32.0,
+    "edge": 23.3,
+    "pixels": 45420
+   },
+   "pixel": {
+    "all": 31.1,
+    "edge": 20.9,
+    "pixels": 49966
+   },
+   "hybrid": {
+    "all": 30.2,
+    "edge": 25.0,
+    "pixels": 44589
+   }
+  },
+  "cemetery_gate_night": {
+   "painted": {
+    "all": 27.2,
+    "edge": 21.2,
+    "pixels": 44455
+   },
+   "refined": {
+    "all": 29.7,
+    "edge": 21.4,
+    "pixels": 45420
+   },
+   "pixel": {
+    "all": 28.5,
+    "edge": 19.1,
+    "pixels": 49966
+   },
+   "hybrid": {
+    "all": 28.0,
+    "edge": 23.1,
+    "pixels": 44589
+   }
+  },
+  "cemetery_gate_night_rain": {
+   "painted": {
+    "all": 23.3,
+    "edge": 17.7,
+    "pixels": 44455
+   },
+   "refined": {
+    "all": 25.7,
+    "edge": 18.0,
+    "pixels": 45420
+   },
+   "pixel": {
+    "all": 24.9,
+    "edge": 16.2,
+    "pixels": 49966
+   },
+   "hybrid": {
+    "all": 24.0,
+    "edge": 19.4,
+    "pixels": 44589
+   }
+  },
+  "speakeasy_garage_night": {
+   "painted": {
+    "all": 23.5,
+    "edge": 19.6,
+    "pixels": 30822
+   },
+   "refined": {
+    "all": 25.5,
+    "edge": 20.8,
+    "pixels": 31501
+   },
+   "pixel": {
+    "all": 23.9,
+    "edge": 19.1,
+    "pixels": 34539
+   },
+   "hybrid": {
+    "all": 23.8,
+    "edge": 20.5,
+    "pixels": 30947
+   }
+  }
+ },
+ "people": {
+  "street_wide_day": {
+   "current": {
+    "all": 22.0,
+    "edge": 19.3,
+    "pixels": 10681
+   },
+   "overhead": {
+    "all": 20.3,
+    "edge": 18.5,
+    "pixels": 8798
+   },
+   "pixelpeople": {
+    "all": 28.8,
+    "edge": 28.8,
+    "pixels": 11335
+   },
+   "hybrid": {
+    "all": 29.4,
+    "edge": 29.3,
+    "pixels": 11056
+   }
+  },
+  "street_wide_night": {
+   "current": {
+    "all": 20.9,
+    "edge": 18.4,
+    "pixels": 10681
+   },
+   "overhead": {
+    "all": 19.5,
+    "edge": 17.7,
+    "pixels": 8798
+   },
+   "pixelpeople": {
+    "all": 27.3,
+    "edge": 27.5,
+    "pixels": 11335
+   },
+   "hybrid": {
+    "all": 27.9,
+    "edge": 27.9,
+    "pixels": 11056
+   }
+  },
+  "street_wide_night_rain": {
+   "current": {
+    "all": 16.8,
+    "edge": 14.7,
+    "pixels": 10681
+   },
+   "overhead": {
+    "all": 15.8,
+    "edge": 14.2,
+    "pixels": 8798
+   },
+   "pixelpeople": {
+    "all": 22.3,
+    "edge": 22.1,
+    "pixels": 11335
+   },
+   "hybrid": {
+    "all": 22.9,
+    "edge": 22.6,
+    "pixels": 11056
+   }
+  },
+  "street_north_day": {
+   "current": {
+    "all": 28.3,
+    "edge": 23.8,
+    "pixels": 28996
+   },
+   "overhead": {
+    "all": 27.1,
+    "edge": 23.2,
+    "pixels": 25673
+   },
+   "pixelpeople": {
+    "all": 34.9,
+    "edge": 33.2,
+    "pixels": 30891
+   },
+   "hybrid": {
+    "all": 35.9,
+    "edge": 34.3,
+    "pixels": 30180
+   }
+  },
+  "street_north_night": {
+   "current": {
+    "all": 25.7,
+    "edge": 21.5,
+    "pixels": 28996
+   },
+   "overhead": {
+    "all": 24.6,
+    "edge": 21.1,
+    "pixels": 25673
+   },
+   "pixelpeople": {
+    "all": 31.8,
+    "edge": 30.2,
+    "pixels": 30891
+   },
+   "hybrid": {
+    "all": 32.7,
+    "edge": 31.1,
+    "pixels": 30180
+   }
+  },
+  "cemetery_nave_night": {
+   "current": {
+    "all": 22.3,
+    "edge": 14.1,
+    "pixels": 23411
+   },
+   "overhead": {
+    "all": 21.2,
+    "edge": 12.8,
+    "pixels": 24794
+   },
+   "pixelpeople": {
+    "all": 30.2,
+    "edge": 33.0,
+    "pixels": 23829
+   },
+   "hybrid": {
+    "all": 33.2,
+    "edge": 36.8,
+    "pixels": 23825
+   }
+  }
+ }
+}

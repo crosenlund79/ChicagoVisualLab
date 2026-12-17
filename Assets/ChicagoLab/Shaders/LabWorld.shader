@@ -60,6 +60,13 @@ Shader "ChicagoLab/World"
                 c *= i.c;
                 if (_Lit > 1.5) return c;
                 float4 light = LbLight(LbGround(i.w));
+                if (_LbRain.x > 0.01 && _Lit < 0.5 && i.w.z > -0.04 && !LbIndoors(i.w.xy))
+                {
+                    // wet ground: darker, and the lamps lie on it in broken sheets
+                    float pool = smoothstep(0.46, 0.78, LbNoise(i.w.xy * 0.55 + 3) * 0.7 + LbNoise(i.w.xy * 2.1) * 0.3);
+                    c.rgb *= 0.80 - 0.14 * pool;
+                    c.rgb += light.rgb * light.a * (0.035 + 0.10 * pool) * (0.75 + 0.5 * LbNoise(i.w.xy * float2(9, 3) + _LbRain.w));
+                }
                 c.rgb = _Lit < 0.5 ? LbGrade(c.rgb * light.rgb, light.a, 0) : LbGrade(c.rgb * _LbRoof.rgb, 0, 0);
                 return c;
             }

@@ -1,8 +1,136 @@
 # Chicago Visual Lab: findings
 
-M001, 17 December 2026. Nothing here has been ported to ChicagoUnity.
+v0.2.0 (M002), 17 December 2026. It adds cars, interiors, rain and split-screen to v0.1; the [v0.1 findings](#v01-people-props-and-the-cemetery)
+follow below. Nothing here has been ported to ChicagoUnity.
 
 ## Recommendation
+
+| | Keys | Why |
+| --- | --- | --- |
+| **1. Try this in the game** | `3` + `6`: pixel people, refined painted cars, painted props | People and cars both gain where each needs it. Cars still turn freely and keep their lettering |
+| **2. Cheapest step** | `1` + `6`: current people, refined cars | Same style as today, only clearer. Nothing else has to change |
+| **3. If you want a pixel-art game** | `4` + `7`: pixel people, furniture and cars | One pixel size for everything that moves or can be touched. Only worth it if you go all the way |
+
+- **I would leave out `8`, the hybrid cars.** Crisp chrome on soft paint puts two kinds of picture inside one object, and up close it looks unfinished.
+- **I would leave out `2`, the overhead people.** They again stand out 4 to 8 % less than the current ones.
+- **Pixel art helps people much more than cars.** People gain 23 to 35 %, cars only 2 to 7 %. Refining the painted cars gains 9 to 12 %.
+
+The contrast figures are measured. Which one looks *right* is my judgement from captures, so decide it in the running game: press `X`.
+
+## Four kinds of car
+
+![Street at night, four combinations](screenshots/v0.2/03_street_night.jpg)
+
+All four share silhouette, wheel positions and size. Seven cars: two sedans, a closed coupe, two cabriolets, a police car and a taxi.
+
+| | 5 Painted | 6 Refined painted | 7 Pixel | 8 Hybrid |
+| --- | --- | --- | --- | --- |
+| What it is | Your pictures, unchanged | The same paint at twice the resolution: darker edges and seams, cleaner chrome, fuller colour | Redrawn from the same outlines, 32 directions | Painted body, pixel chrome, glass, lamps and signs |
+| Contrast with the road, against 5 | baseline | 9 to 12 % higher | 2 to 7 % higher | 1 to 4 % higher |
+| Contrast at the outer edge | baseline | 1 to 8 % higher | 10 % lower to 1 % higher | 5 to 12 % higher |
+| Turning | Smooth | Smooth | Steps of 11.25° | Body smooth, details in steps |
+| Lettering | Yes | Yes | No: "POLICE" and "TAXI" don't fit, so a star and dark marks stand in | No |
+| Texture memory, all seven | 0.5 MB | 1.8 MB | 10.7 MB, uncompressed | 11.2 MB with the bodies |
+
+- **Why pixel cars gain so little:** their dark outline helps against a pale sidewalk but disappears on dark asphalt.
+- **They don't look like toy arcade cars.** Long bonnets, separate wings and running boards survive at this size.
+- **Pictures:** [all cars at game scale](screenshots/v0.2/01_cars_game_scale.png), [2x](screenshots/v0.2/02_cars_2x.png), [turning](screenshots/v0.2/cars_turning.webp), [street by day](screenshots/v0.2/04_street_day.jpg)
+
+## The questions you asked
+
+**Pixel density.** People, props, furniture and cars all use the same art pixel: exactly 2 x 2 screen pixels at 1080p and the game's on-foot
+zoom. Roads, floors and buildings stay painted in every mode. The hybrid cars are the only objects that mix the two.
+
+**Silhouettes.** Pixel people are the clear winner: 39 to 50 % more contrast at the edge on the street and in the rooms. For cars, the refined and hybrid edges are best.
+
+**Painted against pixel.** Pixel people beside *soft* painted cars look like two games. Beside the refined cars the gap is smaller, because those have firm dark edges too.
+
+**Cars against people.** Cars are too small in every style, and the garage makes it obvious. A sedan is 87 map pixels long, four times
+Danny's shoulder width; a real one would be about eight or nine times. This comes from your car art, so I kept it.
+
+![Garage, four combinations](screenshots/v0.2/10_garage_2x.jpg)
+
+**Furniture and rooms.** Pixel furniture fits pixel people well and looks heavy beside the current ones. Pieces come out about 5 % larger
+because of their outline. Painted floors work under both. [Rooms north](screenshots/v0.2/08_rooms_north_night.jpg), [rooms south](screenshots/v0.2/09_rooms_south_night.jpg), [chapel](screenshots/v0.2/11_chapel_2x.jpg)
+
+**Doors and clearance.** Danny needs 18 map pixels; house doors are 32 wide, the club's 46, garage gates 92. Scripted key presses walked Danny
+through the club, the grocer's and its store room, the lounge, the garage and the chapel without getting stuck.
+
+**Light.** One light field falls on every style, and lamps, windows and headlights are the same. No style looked out of place in it.
+
+**Rain and darkness.** The order of the styles stays the same. Night rain takes 16 to 20 % off everyone's contrast on the street. Pixel people in night rain
+still stand out as much as today's people do by day (22.3 against 22.0). [Street in the rain](screenshots/v0.2/05_street_rain.jpg), [2x](screenshots/v0.2/06_street_rain_2x.jpg), [moving](screenshots/v0.2/rain_painted_vs_pixel.webp)
+
+**Speed.** Style makes no measurable difference. RTX 3070 Ti, i5-12600K, 1920 x 1080, release build, medians in milliseconds from two runs:
+
+| Street | CPU | GPU |
+| --- | --- | --- |
+| Any combination, 48 people | 0.33 to 0.36 | 0.23 to 0.24 |
+| Cutaway | 0.40 to 0.42 | 0.29 |
+| Rain | 0.34 to 0.35 | 0.39 |
+| Split-screen | 0.57 | 0.25 |
+| Split-screen, cutaway and rain | 0.63 to 0.68 | 0.43 |
+| 548 people | 1.00 to 1.30 | 0.53 to 0.55 |
+| 548 people, split-screen | 1.96 to 2.06 | 0.78 to 0.79 |
+
+**Does split-screen make comparing easier?** Yes, for small differences. Painted and refined cars are hard to tell apart from memory and obvious
+side by side. Each half shows only half the width, though, so judge the overall mood on one full picture and switch with the number keys.
+
+![Split-screen in the rain](screenshots/v0.2/12_split_screen_rain.jpg)
+
+## Cutaway
+
+![Roofs on and cutaway](screenshots/v0.2/07_cutaway_day.jpg)
+
+- `V` takes off roofs and upper walls. Floors, low walls, doorways, furniture, people and lamps stay. Rain and fog stay outside.
+- **With roofs on, the house Danny is in opens by itself** and closes behind Danny ([animation](screenshots/v0.2/walking_indoors_split_screen.webp)). I would want this in the real game.
+- The street has eleven furnished houses: flats, offices, a grocer's, a barber's, a workshop, a billiard hall and a club. The speakeasy has a lounge and a garage with two cars.
+- Background buildings around the speakeasy stay closed, because there is nothing inside them. In the cemetery, only the chapel opens.
+
+## Controls
+
+| Key | |
+| --- | --- |
+| `1` `2` `3` `4` | people: current, overhead, pixel, pixel with props and furniture |
+| `5` `6` `7` `8` | cars: painted, refined, pixel, hybrid |
+| `V` | roofs on, or cutaway |
+| `X` | split-screen; `Q` and `E` choose the left or right half for `1` to `8` and `V` |
+| `Tab` | next scene: line-up, street, speakeasy, cemetery (`Shift`+`Tab` goes back) |
+| `L`, `R`, `F` | day, dusk, night; rain; fog |
+| `WASD` or arrows, `Shift` | walk, run |
+| Wheel, `Z` | zoom, back to the game's zoom |
+| `P` | light per art pixel |
+| `H`, `Esc` | all keys, nothing or one line; quit |
+
+People and cars never reset each other, and scene, hour and split-screen keep both choices.
+
+## What is real, and limits
+
+- **Every picture is captured from the built Windows player.** None is a mockup. Only cropping and labels were added.
+- **Contrast** is the mean CIELAB difference between a car or person and the same view without it, shadows left out; "edge" is the outer 4 screen
+  pixels. Cars: 11 views, people: 6. The chapel at night is an outlier at the edge (+134 %). Numbers: `screenshots/v0.2/contrast.json`.
+- **No player has compared the styles yet.** I judged captures, not a play session.
+- **Keys were tested by the player itself** feeding key presses to the lab, not by a person at a keyboard.
+- **Cars are scenery.** Moving ones follow fixed paths and drive through Danny; parked ones block the way. People can be walked through.
+- **The "coupe" pictures in ChicagoUnity are open cars,** so they are the cabriolets here, and Lefty's closed car is the coupe.
+
+Capture again: `-shots <folder>`, `-clips <folder>`, `-tour <folder>`, `-bench <file>`, then `python Tools/art/compare.py <shots> <clips> <tour>`.
+
+## Bringing cars and cutaway into ChicagoUnity
+
+Estimated, not tried.
+
+| Change | Complexity | What it takes |
+| --- | --- | --- |
+| Refined cars | Low | Same pictures at twice the size; each car needs its outlines traced once |
+| Pixel cars | Medium to high | 32 drawings per car, plus damage, wheels and doors in every direction |
+| House opens when you enter | Depends on how rooms are stored there | Low walls, doorways, and light and rain per room |
+
+# v0.1: people, props and the cemetery
+
+M001, 17 December 2026. Kept as written then. Where v0.2 says something else, v0.2 counts.
+
+## Recommendation in v0.1
 
 1. **Keep the existing painted style for the world.** Buildings, roads, cars, grass and the chapel hold together well.
 2. **Pixel-art people are the one change worth trying in the game.** They stand out 18 to 31 % more from what is behind
@@ -113,11 +241,4 @@ outline and more contrast would be a small change to their finishing step.
 - Readability is a contrast measurement plus my own eye. No player has compared them yet.
 - Only Danny, the policeman, two civilians and three extras exist in all three styles; only standing, walking and sitting.
 - I checked the live window once. Scenes, looks, hours, fog and zoom were set by the player's own capture runs, not by key presses.
-- The keys, and Danny walking into walls and graves, are untested.
-
-## Running it
-
-`ChicagoVisualLab.exe`: `1` to `4` switch the art, `Tab` the scene, `L` the hour, `F` the fog, `P` the light per art pixel, wheel to
-zoom, `Z` back to the game's zoom, `WASD` and `Shift` to move, `H` hides the key list.
-
-Capture again: `-shots <folder>`, `-clips <folder>`, `-bench <file>`, then `python Tools/art/compare.py <shots> <clips>`.
+- The keys, and Danny walking into walls and graves, were untested in v0.1. v0.2 tests the keys and the doors.

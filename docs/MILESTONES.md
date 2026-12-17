@@ -5,16 +5,14 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 
 ## Current
 
-### M001 - Chicago Visual Lab: style comparison
-- Status: Delivered (2026-12-17; approved the same day)
-- Target version: 0.1.0
-- Scope: isolated visual experiments for Chicago, 1932. Three character approaches (A current 10-degree bakes, B true 0-degree bakes,
-  C pixel art) for Danny, a policeman, a male and a female civilian; a hybrid pixel-art test for characters, furniture, decorations,
-  newspapers, streetlights, hydrants and small props; three small scenes (street, speakeasy, cemetery with chapel); in-engine
-  screenshots, sample animations, performance observations, an artistic recommendation and an integration estimate.
-- Out of scope: any change to ChicagoUnity or DudeThatsMyCar (read-only), porting anything into the game, purchased assets,
-  ElevenLabs credits, a full city.
-- Acceptance (owner tests): open the Windows prototype, switch styles and light in each scene, read `docs/VISUAL_LAB_REPORT.md`.
+### M002 - Chicago Visual Lab: extended comparison
+- Status: Delivered (2026-12-17; approved the same day as an extension of M001)
+- Target version: 0.2.0
+- Scope: building cutaway with walkable interiors; four car treatments (original painted, refined painted, pixel, hybrid) for sedan, coupe and
+  cabriolet; people and car styles chosen independently; split-screen with its own styles and cutaway per side; street, speakeasy and cemetery
+  by day, at night and in rain; updated report with recommended combinations; new pre-release `v0.2.0-lab`.
+- Out of scope: any change to ChicagoUnity or the Godot original, porting anything into the game, vehicle physics, replacing the v0.1.0 release.
+- Acceptance (owner tests): keys `1` to `8`, `V`, `X` with `Q` and `E`, `Tab`, `L`, `R`; walk through doors; read `docs/VISUAL_LAB_REPORT.md`.
 - Build required: yes (Win64)
 
 <!-- Template - copy above this comment when a milestone is approved:
@@ -31,3 +29,4 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 
 | ID | Title | Status | Version | Date | Notes |
 | --- | --- | --- | --- | --- | --- |
+| M001 | Chicago Visual Lab: style comparison | Delivered | 0.1.0 | 2026-12-17 | Extended by M002 |

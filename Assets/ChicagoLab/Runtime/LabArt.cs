@@ -33,6 +33,8 @@ namespace Chicago.Lab
             return textures[path] = t;
         }
 
+        public static bool Has(string path) => textures.ContainsKey(path) || Resources.Load<Texture2D>("Lab/" + path) != null;
+
         static Texture2D Make(int w, int h, System.Func<float, float, Color> at)
         {
             var t = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };

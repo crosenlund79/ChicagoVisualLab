@@ -61,7 +61,7 @@ namespace Chicago.Lab.EditorTools
             // shaders that are only ever found by name must still be in the player
             var always = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset")[0]);
             var list = always.FindProperty("m_AlwaysIncludedShaders");
-            foreach (string name in new[] { "ChicagoLab/World", "ChicagoLab/Sprite", "ChicagoLab/Mist", "Hidden/ChicagoLab/Light" })
+            foreach (string name in new[] { "ChicagoLab/World", "ChicagoLab/Sprite", "ChicagoLab/Mist", "ChicagoLab/Rain", "Hidden/ChicagoLab/Light" })
             {
                 var shader = Shader.Find(name);
                 if (shader == null) { Debug.LogError("[Lab] shader missing: " + name); continue; }

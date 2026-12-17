@@ -25,15 +25,24 @@ namespace Chicago.Lab
         readonly Vector2[] route;
         readonly float[] legs;
         readonly float length, offset, pause;
-        readonly Transform view;
-        readonly SpriteRenderer figure, shadow;
-        PeopleStyle? shown;
+        readonly LabStage stage;
+
+        /// <summary>The figure as one side of the screen shows it.</summary>
+        class Body
+        {
+            public Transform View;
+            public SpriteRenderer Figure, Shadow;
+            public PeopleStyle? Shown;
+            public int Frame = -1;
+        }
+        readonly Body[] bodies = new Body[LabStage.Sides];
+
         /// <summary>Off only to measure how figures stand out by themselves.</summary>
         public static bool Shadows = true;
-        int frame = -1;
 
-        public LabFigure(Transform parent, string who, Vector2 pos, float facing, Vector2[] route = null, float speed = 0, float offset = 0, float pause = 0)
+        public LabFigure(LabStage stage, string who, Vector2 pos, float facing, Vector2[] route = null, float speed = 0, float offset = 0, float pause = 0)
         {
+            this.stage = stage;
             Who = who;
             Pos = pos;
             Facing = facing;
@@ -46,21 +55,7 @@ namespace Chicago.Lab
                 legs = new float[route.Length];
                 for (int i = 0; i < route.Length; i++) length += legs[i] = (route[(i + 1) % route.Length] - route[i]).magnitude;
             }
-            view = new GameObject(who).transform;
-            view.SetParent(parent, false);
-            shadow = Child("Shadow", 1);
-            figure = Child("Figure", 2);
         }
-
-        SpriteRenderer Child(string name, int order)
-        {
-            var r = new GameObject(name).AddComponent<SpriteRenderer>();
-            r.transform.SetParent(view, false);
-            r.sortingOrder = order;
-            return r;
-        }
-
-        public bool Shown { set => view.gameObject.SetActive(value); }
 
         public static string Sheet(PeopleStyle style, string who) =>
             style switch { PeopleStyle.Baked0 => "People0/", PeopleStyle.Pixel => "PeoplePixel/", _ => "Ref/people/" } + who;
@@ -101,40 +96,47 @@ namespace Chicago.Lab
             }
         }
 
-        public void Draw(PeopleStyle lab)
+        Body Make(int side)
         {
+            var v = new GameObject(Who).transform;
+            v.SetParent(stage.SideRoot[side], false);
+            return bodies[side] = new Body { View = v, Shadow = stage.SideSprite(side, v, "Shadow", 1), Figure = stage.SideSprite(side, v, "Figure", 2) };
+        }
+
+        public void Draw(int side, PeopleStyle lab, bool visible)
+        {
+            var b = bodies[side] ?? Make(side);
+            if (b.View.gameObject.activeSelf != visible) b.View.gameObject.SetActive(visible);
+            if (!visible) return;
             var style = Always ?? lab;
             bool pixel = style == PeopleStyle.Pixel;
             float texel = pixel ? LabMap.ArtPixel : Texel;
-            if (style != shown)
+            if (style != b.Shown)
             {
-                shown = style;
-                frame = -1;
-                figure.sharedMaterial = LabArt.Sprite(pixel, keep: .38f, lean: 52);
-                figure.transform.localScale = Vector3.one * (texel * LabMap.Unit);
+                b.Shown = style;
+                b.Frame = -1;
+                b.Figure.sharedMaterial = LabArt.Sprite(pixel, keep: .38f, lean: 52);
+                b.Figure.transform.localScale = Vector3.one * (texel * LabMap.Unit);
                 // the feet sit 6.92 texels (4 art pixels) below the middle of a leaning figure's cell, and in the middle of an overhead one
                 float up = style == PeopleStyle.Baked0 ? 0 : pixel ? 4 * texel : 6.92f * texel;
-                figure.transform.localPosition = new Vector3(0, up * LabMap.Unit, 0);
-                shadow.sharedMaterial = LabArt.Sprite(pixel, lit: false);
-                string picture = pixel ? "pixel_shadow" : "soft_shadow";
-                shadow.sprite = LabArt.Frame(picture, 1, 1, 0);
-                Vector2 size = new Vector2(38, 25) * (pixel ? .72f : 1);
-                shadow.transform.localScale = pixel ? Vector3.one * (texel * LabMap.Unit) : new Vector3(size.x / 64f, size.y / 64f, 1) * LabMap.Unit;
-                shadow.transform.localPosition = LabMap.At(Away * (pixel ? 4.4f : 5.4f));
-                shadow.transform.localRotation = pixel ? Quaternion.identity : LabMap.Turn(Mathf.Atan2(Away.y, Away.x));
+                b.Figure.transform.localPosition = new Vector3(0, up * LabMap.Unit, 0);
+                b.Shadow.sharedMaterial = LabArt.Sprite(pixel, lit: false);
+                b.Shadow.sprite = LabArt.Frame(pixel ? "pixel_shadow" : "soft_shadow", 1, 1, 0);
+                b.Shadow.transform.localScale = pixel ? Vector3.one * (texel * LabMap.Unit) : new Vector3(38 / 64f, 25 / 64f, 1) * LabMap.Unit;
+                b.Shadow.transform.localPosition = LabMap.At(Away * (pixel ? 4.4f : 5.4f));
+                b.Shadow.transform.localRotation = pixel ? Quaternion.identity : LabMap.Turn(Mathf.Atan2(Away.y, Away.x));
             }
             int d = (Mathf.RoundToInt(Facing / (Mathf.PI / 8)) % Dirs + Dirs) % Dirs;
             int col = Seated ? 9 : Walked >= 0 && (route != null || OnTheSpot || Speed > 8) ? 1 + (int)(Walked / Cycle * 8) % 8 : 0;
-            if (d * Poses + col != frame)
+            if (d * Poses + col != b.Frame)
             {
-                frame = d * Poses + col;
-                figure.sprite = LabArt.Frame(Sheet(style, Who), Poses, Dirs, frame);
+                b.Frame = d * Poses + col;
+                b.Figure.sprite = LabArt.Frame(Sheet(style, Who), Poses, Dirs, b.Frame);
             }
-            view.position = LabMap.At(Pos);
-            shadow.enabled = Shadows;
+            b.View.position = LabMap.At(Pos);
+            b.Shadow.enabled = Shadows;
             // whoever stands further south is nearer the viewer
-            int order = 1000 + Mathf.RoundToInt(Pos.y) * 2;
-            if (figure.sortingOrder != order) { figure.sortingOrder = order; shadow.sortingOrder = 1; }
+            b.Figure.sortingOrder = 1000 + Mathf.RoundToInt(Pos.y) * 2;
         }
 
         public static readonly IReadOnlyList<string> Cast = new[] { "mercer", "cop", "gent_a", "lady_a" };

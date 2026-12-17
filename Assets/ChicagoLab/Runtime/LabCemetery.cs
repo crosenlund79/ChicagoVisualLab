@@ -56,12 +56,17 @@ namespace Chicago.Lab
             }
             foreach (float y in new[] { -180f, 160 }) { s.Lamp(V(block.xMin + 12, y)); s.Lamp(V(block.xMax - 12, y)); }
 
-            s.Car("sedan_black", 94, V(-110, block.yMax + 22), 0);
-            s.Car("sedan_maroon", 94, V(150, block.yMax + 22), 0);
-            s.Car("taxi", 80, V(0, block.yMax + 100), 0, 88, 2200, 1700);
-            s.Car("police", 80, V(around.xMax - 34, -60), 90);
-            s.Car("coupe_b", 80, V(around.xMin + 34, 90), 270);
-            s.Car("coupe_b", 80, V(0, around.yMin + 50), 180, 80, 2200, 900);
+            // a funeral: the black sedan and the coupe at the gate, the others along the fence
+            s.Car("sedan_black", V(-110, block.yMax + 22), 180);
+            s.Car("sedan_maroon", V(150, block.yMax + 22), 180);
+            s.Car("lefty", V(-222, block.yMax + 21), 180);
+            s.Car("coupe", V(262, block.yMax + 21), 180);
+            s.Car("coupe_b", V(40, around.yMax - 22), 0);
+            s.Car("taxi", V(0, block.yMax + 100), 0, 88, 2200, 1700);
+            s.Car("sedan_maroon", V(0, block.yMax + 60), 180, 80, 2200, 1150);
+            s.Car("police", V(around.xMax - 34, -60), 90);
+            s.Car("coupe_b", V(around.xMin + 34, 90), 270);
+            s.Car("coupe_b", V(0, around.yMin + 50), 180, 80, 2200, 900);
 
             s.Person("lady_a", V(-202, 104), 285);
             s.Person("gent_a", V(-176, 106), 255);
@@ -71,7 +76,7 @@ namespace Chicago.Lab
             s.Walker("cop", 60, 12, V(-300, 334), V(330, 334));
             s.Walker("lady_a", 62, 30, V(400, 340), V(-420, 340));
 
-            s.Mist(Between(Yard.xMin - 60, Yard.yMin - 60, Yard.xMax + 60, Yard.yMax + 60), new Color(.66f, .74f, .84f, .42f), .17f, 14, LabStage.Haze - 100).gameObject.name = "Fog";
+            s.Mist(Between(Yard.xMin - 60, Yard.yMin - 60, Yard.xMax + 60, Yard.yMax + 60), new Color(.66f, .74f, .84f, .42f), .17f, 14, LabStage.Haze - 100);
             s.Start = V(0, 270);
             s.StartFacing = -Mathf.PI / 2;
             s.Limits = Between(-690, -520, 690, 520);
@@ -79,6 +84,7 @@ namespace Chicago.Lab
             s.Shots.Add(("gate", V(0, 190), 1.2f));
             s.Shots.Add(("chapel", V(0, -20), 1.2f));
             s.Shots.Add(("graves", V(-210, 66), 2.0f));
+            s.Shots.Add(("nave", V(0, -160), 2.4f));
         }
 
         // ------------------------------------------------------------------ the city around it
@@ -172,7 +178,7 @@ namespace Chicago.Lab
             lawn.SetTexture("_Path", mask);
             lawn.SetTexture("_Second", gravel);
             var c = Corners(Yard);
-            s.Surface(lawn, LabStage.Ground + 2, Array.ConvertAll(c, p => LabMap.At(p)), Array.ConvertAll(c, p => V(p.x / 256, -p.y / 256)),
+            s.Single(lawn, LabStage.Ground + 2, Array.ConvertAll(c, p => LabMap.At(p)), Array.ConvertAll(c, p => V(p.x / 256, -p.y / 256)),
                 new[] { Color.white, Color.white, Color.white, Color.white }, new[] { 0, 1, 2, 0, 2, 3 }, new[] { V(0, 1), V(1, 1), V(1, 0), V(0, 0) });
             s.Tile("Ref/city/sidewalk", Between(-40, Yard.yMax - 6, 40, Yard.yMax + 4), 192, LabStage.Ground + 3);
         }
@@ -307,57 +313,92 @@ namespace Chicago.Lab
             const float half = 50, eaves = 52, ridge = 104, deep = 150;
             float north = at.y - deep / 2, south = at.y + deep / 2;
             const string front = "World/chapel_front", side = "World/chapel_side", tower = "World/chapel_tower", slate = "World/slate";
-            s.Wall(side, V(at.x + half, south), V(at.x + half, north), 0, eaves, 0, 3, 0, 1, LabStage.Walls, .8f, side + "_lit");
-            s.Wall(side, V(at.x - half, north), V(at.x - half, south), 0, eaves, 0, 3, 0, 1, LabStage.Walls, .95f, side + "_lit");
-            void Gable(float y, float tone, bool lit)
-            {
-                var p = new[] { V(-half, 0), V(half, 0), V(half, eaves), V(0, ridge), V(-half, eaves) };
-                var v = Array.ConvertAll(p, q => LabMap.At(V(at.x + q.x, y), q.y));
-                var uv = Array.ConvertAll(p, q => V(q.x / 112 + .5f, q.y / 116));
-                var col = Array.ConvertAll(p, q => { float k = tone * (q.y > 1 ? 1 : .72f); return new Color(k, k, k); });
-                var t = new[] { 0, 1, 2, 0, 2, 3, 0, 3, 4 };
-                s.Surface(LabArt.World(front, 0, true), LabStage.Walls, v, uv, col, t);
-                if (lit) s.Surface(LabArt.World(front + "_lit", 2, false, true, true), LabStage.Walls + 1, v, uv, Array.ConvertAll(p, _ => Color.white), t);
-            }
-            Gable(north, .72f, false);
-            Gable(south, 1, true);
-            foreach (float w in new[] { -1f, 1 })
-            {
-                // the west slope faces the light
-                float o = half + 7, low = eaves - 6, n = north - 5, b = south + 5, u = (b - n) / 110;
-                var tone = w < 0 ? new Color(1.25f, 1.25f, 1.28f) : new Color(.72f, .74f, .84f);
-                s.Quad(LabArt.World(slate, 1, true), LabStage.Roofs, new[] { (V(at.x, n), ridge + 2, V(0, 0)), (V(at.x, b), ridge + 2, V(u, 0)), (V(at.x + o * w, b), low, V(u, .62f)), (V(at.x + o * w, n), low, V(0, .62f)) }, tone);
-            }
-            s.Tile("white", Between(at.x - 1.6f, north - 5, at.x + 1.6f, south + 5), 64, LabStage.Roofs + 1, new Color(.42f, .45f, .52f), ridge + 2.5f, 1);
-
             const float t2 = 22, tall = 140, peak = 214;
+            var nave = Between(at.x - half, north, at.x + half, south);
             var foot = new Rect(at.x - t2, south - 16, t2 * 2, t2 * 2);
-            var c = Corners(foot);
-            float[] shade = { .7f, .8f, 1, .95f };
-            for (int i = 0; i < 4; i++)
-                s.Wall(tower, c[(i + 1) % 4], c[i], i == 2 ? 0 : 40, tall, 0, 1, 0, i == 2 ? 1 : 100f / 140, LabStage.Walls + 2, shade[i], i == 2 ? tower + "_lit" : null);
-            Vector2 mid = foot.center;
-            float[] slope = { 1.15f, .7f, .85f, 1.35f };
-            for (int i = 0; i < 4; i++)
+            var house = s.Shell(nave, side, () =>
             {
-                Vector2 a = mid + (c[i] - mid) * 1.1f, b = mid + (c[(i + 1) % 4] - mid) * 1.1f;
-                var col = new Color(slope[i], slope[i], slope[i] * 1.06f);
-                s.Surface(LabArt.World(slate, 1, true), LabStage.Roofs + 2, new[] { LabMap.At(a, tall), LabMap.At(b, tall), LabMap.At(mid, peak) }, new[] { V(0, 0), V(.42f, 0), V(.21f, .7f) }, new[] { col, col, col }, new[] { 0, 1, 2 });
-            }
-            var gold = new Color(.86f, .72f, .40f);
-            s.Tile("white", Between(mid.x - 1.3f, mid.y - 8, mid.x + 1.3f, mid.y + 8), 64, LabStage.Roofs + 4, gold, peak + 4, 1);
-            s.Tile("white", Between(mid.x - 5.5f, mid.y - 4, mid.x + 5.5f, mid.y - 1.4f), 64, LabStage.Roofs + 4, gold, peak + 4, 1);
+                s.Wall(side, V(at.x + half, south), V(at.x + half, north), 0, eaves, 0, 3, 0, 1, LabStage.Walls, .8f, side + "_lit");
+                s.Wall(side, V(at.x - half, north), V(at.x - half, south), 0, eaves, 0, 3, 0, 1, LabStage.Walls, .95f, side + "_lit");
+                void Gable(float y, float tone, bool lit)
+                {
+                    var p = new[] { V(-half, 0), V(half, 0), V(half, eaves), V(0, ridge), V(-half, eaves) };
+                    var v = Array.ConvertAll(p, q => LabMap.At(V(at.x + q.x, y), q.y));
+                    var uv = Array.ConvertAll(p, q => V(q.x / 112 + .5f, q.y / 116));
+                    var col = Array.ConvertAll(p, q => { float k = tone * (q.y > 1 ? 1 : .72f); return new Color(k, k, k); });
+                    var t = new[] { 0, 1, 2, 0, 2, 3, 0, 3, 4 };
+                    s.Surface(LabArt.World(front, 0, true), LabStage.Walls, v, uv, col, t);
+                    if (lit) s.Surface(LabArt.World(front + "_lit", 2, false, true, true), LabStage.Walls + 1, v, uv, Array.ConvertAll(p, _ => Color.white), t);
+                }
+                Gable(north, .72f, false);
+                Gable(south, 1, true);
+                foreach (float w in new[] { -1f, 1 })
+                {
+                    // the west slope faces the light
+                    float o = half + 7, low = eaves - 6, n = north - 5, b = south + 5, u = (b - n) / 110;
+                    var tone = w < 0 ? new Color(1.25f, 1.25f, 1.28f) : new Color(.72f, .74f, .84f);
+                    s.Quad(LabArt.World(slate, 1, true), LabStage.Roofs, new[] { (V(at.x, n), ridge + 2, V(0, 0)), (V(at.x, b), ridge + 2, V(u, 0)), (V(at.x + o * w, b), low, V(u, .62f)), (V(at.x + o * w, n), low, V(0, .62f)) }, tone);
+                }
+                s.Tile("white", Between(at.x - 1.6f, north - 5, at.x + 1.6f, south + 5), 64, LabStage.Roofs + 1, new Color(.42f, .45f, .52f), ridge + 2.5f, 1);
+
+                var c = Corners(foot);
+                float[] shade = { .7f, .8f, 1, .95f };
+                for (int i = 0; i < 4; i++)
+                    s.Wall(tower, c[(i + 1) % 4], c[i], i == 2 ? 0 : 40, tall, 0, 1, 0, i == 2 ? 1 : 100f / 140, LabStage.Walls + 2, shade[i], i == 2 ? tower + "_lit" : null);
+                Vector2 mid = foot.center;
+                float[] slope = { 1.15f, .7f, .85f, 1.35f };
+                for (int i = 0; i < 4; i++)
+                {
+                    Vector2 a = mid + (c[i] - mid) * 1.1f, b = mid + (c[(i + 1) % 4] - mid) * 1.1f;
+                    var col = new Color(slope[i], slope[i], slope[i] * 1.06f);
+                    s.Surface(LabArt.World(slate, 1, true), LabStage.Roofs + 2, new[] { LabMap.At(a, tall), LabMap.At(b, tall), LabMap.At(mid, peak) }, new[] { V(0, 0), V(.42f, 0), V(.21f, .7f) }, new[] { col, col, col }, new[] { 0, 1, 2 });
+                }
+                var gold = new Color(.86f, .72f, .40f);
+                s.Tile("white", Between(mid.x - 1.3f, mid.y - 8, mid.x + 1.3f, mid.y + 8), 64, LabStage.Roofs + 4, gold, peak + 4, 1);
+                s.Tile("white", Between(mid.x - 5.5f, mid.y - 4, mid.x + 5.5f, mid.y - 1.4f), 64, LabStage.Roofs + 4, gold, peak + 4, 1);
+                s.Shadow(nave, ridge);
+            });
+            house.Wide = 50;
+            house.Tall = eaves;
+            house.Night = new Color(.30f, .27f, .34f);
+            s.Furnish(house, "floor_marble", new Color(.50f, .46f, .40f), new[] { ('S', at.x, 28f) }, _ => Nave(s, at, south));
+            house.Doors.Add(V(at.x, foot.yMax + 14));
 
             // steps, and the light that falls from door and windows
             s.Tile("Ref/city/sidewalk", Between(at.x - 20, foot.yMax, at.x + 20, foot.yMax + 14), 96, LabStage.Detail, new Color(1.1f, 1.08f, 1.02f));
-            var nave = Between(at.x - half, north, at.x + half, south);
-            s.Solid.Add(nave);
-            s.Solid.Add(foot);
-            s.Shadow(nave, ridge);
             s.Light(V(at.x, foot.yMax + 16), 92, .6f, new Color(1, .76f, .46f));
             foreach (float w in new[] { -1f, 1 })
                 for (int k = 0; k < 3; k++) s.Light(V(at.x + (half + 18) * w, north + 25 + k * 50), 66, .42f, new Color(1, .68f, .48f), true, .08f);
             return Between(nave.xMin - 22, nave.yMin - 16, nave.xMax + 22, foot.yMax + 16);
+        }
+
+        /// <summary>Under the roof: pews on both sides of the aisle, the altar to the north, the foot of the tower about the door.</summary>
+        static void Nave(LabStage s, Vector2 at, float south)
+        {
+            s.Tile("Ref/interiors/floor_marble", Between(at.x - 22, south, at.x + 22, south + 28), 128, LabStage.Ground + 4);
+            foreach (float w in new[] { -1f, 1 })
+            {
+                s.Block(w < 0 ? Between(at.x - 22, south, at.x - 16, south + 28) : Between(at.x + 16, south, at.x + 22, south + 28));
+                for (int k = 0; k < 5; k++)
+                {
+                    var p = V(at.x + 26 * w, at.y - 18 + k * 18);
+                    s.Own("pew_short", p);
+                    s.Solid.Add(new Rect(p.x - 15, p.y - 5, 30, 10));
+                }
+                s.Own("candle_stand", V(at.x + 28 * w, at.y - 35));
+                s.Light(V(at.x + 28 * w, at.y - 35), 70, .5f, new Color(1, .72f, .36f), false, .16f);
+                // coloured light off the windows
+                for (int k = 0; k < 3; k++) s.Light(V(at.x + 38 * w, at.y - 50 + k * 50), 46, .34f, k == 1 ? new Color(.45f, .55f, 1) : new Color(1, .42f, .34f), false);
+            }
+            s.Tile("Ref/interiors/floor_carpet", Between(at.x - 9, at.y - 40, at.x + 9, south + 28), 128, LabStage.Ground + 5);
+            s.Piece("altar", 74, V(at.x, at.y - 53));
+            s.Light(V(at.x, at.y - 46), 100, .5f, new Color(1, .80f, .52f), false);
+            s.Light(V(at.x, at.y + 30), 110, .45f, new Color(1, .76f, .48f), false);
+            s.Person("evening_a", V(at.x, at.y - 34), 90);
+            s.Person("lady_a", V(at.x + 24, at.y + 1), 270, true);
+            s.Person("lady_a", V(at.x - 30, at.y + 19), 270, true);
+            s.Person("gent_a", V(at.x - 18, at.y + 19), 270, true);
+            s.Person("worker_a", V(at.x + 28, at.y + 55), 270, true);
         }
     }
 }

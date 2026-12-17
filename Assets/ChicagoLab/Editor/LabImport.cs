@@ -7,7 +7,7 @@ namespace Chicago.Lab.EditorTools
     public class LabImport : AssetPostprocessor
     {
         const string Art = "Assets/ChicagoLab/Resources/Lab/";
-        public override uint GetVersion() => 1;
+        public override uint GetVersion() => 2;
 
         void OnPreprocessTexture()
         {
@@ -15,8 +15,9 @@ namespace Chicago.Lab.EditorTools
             var t = (TextureImporter)assetImporter;
             t.textureType = TextureImporterType.Default;
             t.npotScale = TextureImporterNPOTScale.None;
-            t.mipmapEnabled = false;
-            t.filterMode = FilterMode.Bilinear;
+            // the refined cars are painted at twice the game's density, so they need smaller copies for the game's zoom
+            t.mipmapEnabled = assetPath.Contains("/Refined/");
+            t.filterMode = t.mipmapEnabled ? FilterMode.Trilinear : FilterMode.Bilinear;
             t.alphaIsTransparency = true;
             t.isReadable = false;
             t.maxTextureSize = 4096;
