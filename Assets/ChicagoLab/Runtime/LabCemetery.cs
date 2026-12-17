@@ -17,7 +17,7 @@ namespace Chicago.Lab
 
         public static void Build(LabStage s)
         {
-            const float walk = 48, road = 150;
+            const float walk = 48, road = LabStage.HalfRoad * 2;
             var block = Between(Yard.xMin - walk, Yard.yMin - walk, Yard.xMax + walk, Yard.yMax + walk);
             var around = Between(block.xMin - road, block.yMin - road, block.xMax + road, block.yMax + road);
             Streets(s, block, around, road);
@@ -57,16 +57,23 @@ namespace Chicago.Lab
             foreach (float y in new[] { -180f, 160 }) { s.Lamp(V(block.xMin + 12, y)); s.Lamp(V(block.xMax - 12, y)); }
 
             // a funeral: the black sedan and the coupe at the gate, the others along the fence
-            s.Car("sedan_black", V(-110, block.yMax + 22), 180);
-            s.Car("sedan_maroon", V(150, block.yMax + 22), 180);
-            s.Car("lefty", V(-222, block.yMax + 21), 180);
-            s.Car("coupe", V(262, block.yMax + 21), 180);
-            s.Car("coupe_b", V(40, around.yMax - 22), 0);
-            s.Car("taxi", V(0, block.yMax + 100), 0, 88, 2200, 1700);
-            s.Car("sedan_maroon", V(0, block.yMax + 60), 180, 80, 2200, 1150);
-            s.Car("police", V(around.xMax - 34, -60), 90);
-            s.Car("coupe_b", V(around.xMin + 34, 90), 270);
-            s.Car("coupe_b", V(0, around.yMin + 50), 180, 80, 2200, 900);
+            s.Park("sedan_black", V(-110, block.yMax), V(0, 1), 180);
+            s.Park("sedan_maroon", V(150, block.yMax), V(0, 1), 180);
+            s.Park("lefty", V(-222, block.yMax), V(0, 1), 180);
+            s.Park("coupe", V(262, block.yMax), V(0, 1), 180);
+            s.Park("coupe_b", V(40, around.yMax), V(0, -1), 0);
+            s.Drive("taxi", V(0, block.yMax + road / 2), 0, 88, 2200, 1700);
+            // one car goes round the block for ever, a right turn every twelve seconds: the one to ride along with
+            List<(Vector2, float, float)> Round(float size)
+            {
+                float d = LabStage.HalfRoad - LabStage.Lane(size), w = block.xMin - d, e = block.xMax + d, n = block.yMin - d, o = block.yMax + d;
+                return LabCar.Road(55, V(0, o), V(w, o), V(w, n), V(e, n), V(e, o), V(0, o));
+            }
+            // (two laps of the taxi to one of this car, so they never meet at a corner)
+            s.Cars.Add(s.Ride = new LabCar(s, "coupe", V(0, block.yMax), Mathf.PI, Round(1)[^1].Item3 / 50, 0, 2880, Round));
+            s.Park("police", V(around.xMax, -60), V(-1, 0), 90);
+            s.Park("coupe_b", V(around.xMin, 90), V(1, 0), 270);
+            s.Drive("coupe_b", V(0, around.yMin + road / 2), 180, 80, 2200, 900);
 
             s.Person("lady_a", V(-202, 104), 285);
             s.Person("gent_a", V(-176, 106), 255);
@@ -79,7 +86,8 @@ namespace Chicago.Lab
             s.Mist(Between(Yard.xMin - 60, Yard.yMin - 60, Yard.xMax + 60, Yard.yMax + 60), new Color(.66f, .74f, .84f, .42f), .17f, 14, LabStage.Haze - 100);
             s.Start = V(0, 270);
             s.StartFacing = -Mathf.PI / 2;
-            s.Limits = Between(-690, -520, 690, 520);
+            s.Limits = Between(-724, -554, 724, 554);
+            s.Extent = Between(-1500, -1200, 1500, 1200);
             s.Shots.Add(("block", V(0, 20), .62f));
             s.Shots.Add(("gate", V(0, 190), 1.2f));
             s.Shots.Add(("chapel", V(0, -20), 1.2f));

@@ -4,6 +4,11 @@ Game versions (`bundleVersion`) per `.frogbox/docs/CONVENTIONS.md`. Newest first
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-17
+- M003: pixel-art people at true 0° (`4`); car size 100, 110 or 120 % for every car style (`9`); furniture painted or pixel with any people (`0`);
+  pixel and hybrid cars turn evenly instead of in steps (`T` shows the old way); ride along with a car (`C`); split-screen sides choose all of it
+  separately. Streets in the speakeasy and cemetery scenes are now as wide as the main street. Findings in `docs/VISUAL_LAB_REPORT.md`.
+
 ## [0.2.0] - 2026-12-17
 - M002: building cutaway (`V`) with furnished, walkable houses; four car treatments (`5` to `8`) independent of the people (`1` to `4`);
   split-screen (`X`) with styles and cutaway per side; rain (`R`); chapel interior and garage. Findings and controls in `docs/VISUAL_LAB_REPORT.md`.

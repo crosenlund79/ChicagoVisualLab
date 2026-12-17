@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Chicago.Lab
 {
     /// <summary>
-    /// One person in any of the three styles. Where a passer-by is depends only on the time, so every style and every
+    /// One person in any of the four styles. Where a passer-by is depends only on the time, so every style and every
     /// screenshot shows the same people in the same places.
     /// </summary>
     public class LabFigure
@@ -17,7 +17,7 @@ namespace Chicago.Lab
         public Vector2 Pos;
         public float Facing, Walked, Speed;
         public bool Seated;
-        /// <summary>Kept in one style whatever the lab is set to (the line-up shows all three at once).</summary>
+        /// <summary>Kept in one style whatever the lab is set to (the line-up shows all four at once).</summary>
         public PeopleStyle? Always;
         /// <summary>Walks on the spot, turning: for the line-up.</summary>
         public bool OnTheSpot;
@@ -58,7 +58,7 @@ namespace Chicago.Lab
         }
 
         public static string Sheet(PeopleStyle style, string who) =>
-            style switch { PeopleStyle.Baked0 => "People0/", PeopleStyle.Pixel => "PeoplePixel/", _ => "Ref/people/" } + who;
+            style switch { PeopleStyle.Painted0 => "People0/", PeopleStyle.Pixel10 => "PeoplePixel/", PeopleStyle.Pixel0 => "PeoplePixel0/", _ => "Ref/people/" } + who;
 
         /// <summary>Walks the route, or turns on the spot.</summary>
         public void Tick(float time)
@@ -103,13 +103,13 @@ namespace Chicago.Lab
             return bodies[side] = new Body { View = v, Shadow = stage.SideSprite(side, v, "Shadow", 1), Figure = stage.SideSprite(side, v, "Figure", 2) };
         }
 
-        public void Draw(int side, PeopleStyle lab, bool visible)
+        public void Draw(int side, PeopleStyle lab, bool steps, bool visible)
         {
             var b = bodies[side] ?? Make(side);
             if (b.View.gameObject.activeSelf != visible) b.View.gameObject.SetActive(visible);
             if (!visible) return;
             var style = Always ?? lab;
-            bool pixel = style == PeopleStyle.Pixel;
+            bool pixel = style is PeopleStyle.Pixel10 or PeopleStyle.Pixel0, overhead = style is PeopleStyle.Painted0 or PeopleStyle.Pixel0;
             float texel = pixel ? LabMap.ArtPixel : Texel;
             if (style != b.Shown)
             {
@@ -118,7 +118,7 @@ namespace Chicago.Lab
                 b.Figure.sharedMaterial = LabArt.Sprite(pixel, keep: .38f, lean: 52);
                 b.Figure.transform.localScale = Vector3.one * (texel * LabMap.Unit);
                 // the feet sit 6.92 texels (4 art pixels) below the middle of a leaning figure's cell, and in the middle of an overhead one
-                float up = style == PeopleStyle.Baked0 ? 0 : pixel ? 4 * texel : 6.92f * texel;
+                float up = overhead ? 0 : pixel ? 4 * texel : 6.92f * texel;
                 b.Figure.transform.localPosition = new Vector3(0, up * LabMap.Unit, 0);
                 b.Shadow.sharedMaterial = LabArt.Sprite(pixel, lit: false);
                 b.Shadow.sprite = LabArt.Frame(pixel ? "pixel_shadow" : "soft_shadow", 1, 1, 0);
@@ -126,7 +126,9 @@ namespace Chicago.Lab
                 b.Shadow.transform.localPosition = LabMap.At(Away * (pixel ? 4.4f : 5.4f));
                 b.Shadow.transform.localRotation = pixel ? Quaternion.identity : LabMap.Turn(Mathf.Atan2(Away.y, Away.x));
             }
-            int d = (Mathf.RoundToInt(Facing / (Mathf.PI / 8)) % Dirs + Dirs) % Dirs;
+            int d = LabTurn.Nearest(Facing, Dirs, -1, out float rest);
+            // a painted figure seen from straight above may be turned freely; a leaning one would tip over, and pixel art would tilt by up to 11 degrees
+            b.Figure.transform.localRotation = style == PeopleStyle.Painted0 && !steps ? LabMap.Turn(rest) : Quaternion.identity;
             int col = Seated ? 9 : Walked >= 0 && (route != null || OnTheSpot || Speed > 8) ? 1 + (int)(Walked / Cycle * 8) % 8 : 0;
             if (d * Poses + col != b.Frame)
             {

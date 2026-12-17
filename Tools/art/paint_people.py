@@ -4,7 +4,8 @@
 
   t10_ID.png -> Resources/Lab/People10   10 degrees: the port's own version of the game's sheets (a check on the port)
   t00_ID.png -> Resources/Lab/People0    0 degrees: genuine top-down
-  px_ID.png  -> Resources/Lab/PeoplePixel   pixel art
+  px_ID.png  -> Resources/Lab/PeoplePixel   pixel art at 10 degrees
+  p0_ID.png  -> Resources/Lab/PeoplePixel0  pixel art at 0 degrees
 
 The painted finish is the original's own recipe (DudeThatsMyCar, tools/character_baker/paint.py): a soft outline in the
 figure's own colour, a slightly darker inner edge, a slow mottle, halved to 128 px cells and cropped to 80 x 90.
@@ -187,7 +188,7 @@ def pixels(raw, info):
 
 
 def main():
-    for kind in ("People0", "People10", "PeoplePixel"):
+    for kind in ("People0", "People10", "PeoplePixel", "PeoplePixel0"):
         os.makedirs(os.path.join(OUT, kind), exist_ok=True)
     for path in sorted(glob.glob(os.path.join(RAW_DIR, "t10_*.png"))):
         who = os.path.basename(path)[4:-4]
@@ -195,10 +196,11 @@ def main():
         painted(Image.open(path.replace("t10_", "t00_")).convert("RGBA"), 1932 + len(who), 19).save(os.path.join(OUT, "People0", who + ".png"), optimize=True)
         with open(path.replace("t10_", "px_").replace(".png", ".json"), encoding="utf8") as f:
             info = json.load(f)
-        sheet = pixels(Image.open(path.replace("t10_", "px_")).convert("RGBA"), info)
-        sheet.save(os.path.join(OUT, "PeoplePixel", who + ".png"), optimize=True)
-        flat = np.asarray(sheet).reshape(-1, 4)
-        print(who, "pixel sheet", sheet.size, "colours", len(np.unique(flat[flat[:, 3] > 0], axis=0)))
+        for raw, kind in (("px_", "PeoplePixel"), ("p0_", "PeoplePixel0")):
+            sheet = pixels(Image.open(path.replace("t10_", raw)).convert("RGBA"), info)
+            sheet.save(os.path.join(OUT, kind, who + ".png"), optimize=True)
+            flat = np.asarray(sheet).reshape(-1, 4)
+            print(who, kind, sheet.size, "colours", len(np.unique(flat[flat[:, 3] > 0], axis=0)))
 
 
 if __name__ == "__main__":

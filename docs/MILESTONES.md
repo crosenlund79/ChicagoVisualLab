@@ -5,14 +5,14 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 
 ## Current
 
-### M002 - Chicago Visual Lab: extended comparison
-- Status: Delivered (2026-12-17; approved the same day as an extension of M001)
-- Target version: 0.2.0
-- Scope: building cutaway with walkable interiors; four car treatments (original painted, refined painted, pixel, hybrid) for sedan, coupe and
-  cabriolet; people and car styles chosen independently; split-screen with its own styles and cutaway per side; street, speakeasy and cemetery
-  by day, at night and in rain; updated report with recommended combinations; new pre-release `v0.2.0-lab`.
-- Out of scope: any change to ChicagoUnity or the Godot original, porting anything into the game, vehicle physics, replacing the v0.1.0 release.
-- Acceptance (owner tests): keys `1` to `8`, `V`, `X` with `Q` and `E`, `Tab`, `L`, `R`; walk through doors; read `docs/VISUAL_LAB_REPORT.md`.
+### M003 - Chicago Visual Lab: art direction refinement
+- Status: In progress (approved 2026-12-17)
+- Target version: 0.3.0
+- Scope: pixel-art people at true 0 degrees beside the three existing kinds; car size 100, 110 and 120 % for every car style, checked against
+  ChicagoUnity U005; steady turning for pixel and hybrid cars; split-screen with people, cars, car size and furniture per side; updated
+  recommendation led by the testers' feedback; new pre-release `v0.3.0-lab`.
+- Out of scope: any change to ChicagoUnity, porting anything into the game, gameplay, vehicle physics, removing existing modes or releases.
+- Acceptance (owner tests): keys `1` to `4`, `5` to `8`, `9`, `0`, `T`, `C`, `X` with `Q` and `E`; read `docs/VISUAL_LAB_REPORT.md`.
 - Build required: yes (Win64)
 
 <!-- Template - copy above this comment when a milestone is approved:
@@ -29,4 +29,5 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 
 | ID | Title | Status | Version | Date | Notes |
 | --- | --- | --- | --- | --- | --- |
+| M002 | Chicago Visual Lab: extended comparison | Delivered | 0.2.0 | 2026-12-17 | Refined by M003 |
 | M001 | Chicago Visual Lab: style comparison | Delivered | 0.1.0 | 2026-12-17 | Extended by M002 |

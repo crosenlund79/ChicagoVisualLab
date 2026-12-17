@@ -38,6 +38,11 @@ namespace Chicago.Lab
         public readonly List<Rect> Solid = new();
         public readonly List<(Vector2 at, float r)> Round = new();
         public readonly List<LabCar> Cars = new();
+        readonly List<(LabCar car, int solid)> parked = new();
+        /// <summary>The moving car the camera can ride along with.</summary>
+        public LabCar Ride;
+        /// <summary>How far the ground goes: the riding camera looks no further.</summary>
+        public Rect Extent = new(-2000, -2000, 4000, 4000);
         public readonly List<LabBuilding> Buildings = new();
         public readonly List<GameObject> Fogs = new();
         /// <summary>What belongs to one side of the screen only.</summary>
@@ -291,14 +296,42 @@ namespace Chicago.Lab
         {
             var car = new LabCar(this, name, at, degrees * Mathf.Deg2Rad, speed, span, offset) { Inside = inside };
             Cars.Add(car);
-            float width = car.Width;
             if (speed == 0)
             {
-                bool across = Mathf.Abs(Mathf.Cos(car.Facing)) > .7f;
-                Vector2 s = across ? new Vector2(width - 6, width * .40f) : new Vector2(width * .40f, width - 6);
-                Solid.Add(new Rect(at - s / 2, s));
+                parked.Add((car, Solid.Count));
+                Solid.Add(car.Footprint(1));
             }
             return car;
+        }
+
+        /// <summary>Every street in the lab is 184 map pixels from kerb to kerb: a car parked on each side and a lane each way.</summary>
+        public const float HalfRoad = 92;
+        const float HalfCar = 16.5f;
+
+        /// <summary>A car at the kerb. `into`: the way from the kerb to the road. A larger one keeps its distance from the kerb.</summary>
+        public LabCar Park(string name, Vector2 kerb, Vector2 into, float degrees)
+        {
+            var car = Car(name, kerb + into * (HalfCar + 4), degrees);
+            car.Give = into * HalfCar;
+            return car;
+        }
+
+        /// <summary>The middle of the right-hand lane, from the middle of the street: between the parked cars and the oncoming ones at every size.</summary>
+        public static float Lane(float size) => 33 - 46 * (size - 1);
+
+        /// <summary>A car driving along a street; `middle` is on the line between the two lanes.</summary>
+        public LabCar Drive(string name, Vector2 middle, float degrees, float speed, float span, float offset)
+        {
+            Vector2 f = LabMap.Direction(degrees * Mathf.Deg2Rad), right = new(-f.y, f.x);
+            var car = Car(name, middle + right * Lane(1), degrees, speed, span, offset);
+            car.Give = right * (Lane(2) - Lane(1));
+            return car;
+        }
+
+        /// <summary>Makes the parked cars as solid as the largest size on the screen.</summary>
+        public void FitCars(float size)
+        {
+            foreach (var (car, i) in parked) Solid[i] = car.Footprint(size);
         }
 
         /// <summary>Mist or smoke over a rectangle, thinning towards its edges.</summary>
@@ -362,14 +395,14 @@ namespace Chicago.Lab
         }
 
         /// <summary>Shows one side's people and cars in its styles.</summary>
-        public void Draw(int side, PeopleStyle people, CarStyle cars)
+        public void Draw(int side, Side show)
         {
             foreach (var f in People)
             {
                 var b = BuildingAt(f.Pos);
-                f.Draw(side, people, !HidePeople && (b == null || b.IsOpen[side]));
+                f.Draw(side, show.People, show.Steps, !HidePeople && (b == null || b.IsOpen[side]));
             }
-            foreach (var c in Cars) c.Draw(side, cars, !HideCars && (c.Inside == null || c.Inside.IsOpen[side]));
+            foreach (var c in Cars) c.Draw(side, show.Cars, LabCar.Sizes[show.Size], show.Steps, !HideCars && (c.Inside == null || c.Inside.IsOpen[side]));
         }
 
         /// <summary>The damp street smears each lamp's mirror image into a streak towards the viewer, as in the game.</summary>

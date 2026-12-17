@@ -5,12 +5,14 @@ traced here once, part by part, from its original at the same size, and that one
 
   Refined/cars/NAME   the original painting, cleaned and redrawn sharper: the paint's grain and scratches smoothed, the form
                       shaded from the model, a dark line where two parts meet, a firm outline. Turned freely, like the original.
-  Pixel/cars/NAME     pixel art: 32 directions, each drawn for itself so that no pixel is ever tilted and the light stays put.
-  Hybrid/cars/NAME    only the small hard parts of the pixel car (chrome, glass, lamps, louvres, tyres, signs), in the same 32
-                      directions, to lie over the painted body.
+  Pixel/cars/NAME     pixel art: 64 directions, each drawn for itself so that the light stays put. The lab turns the nearest
+                      drawing by what is left, at most 2.8 degrees. NAME_110 and NAME_120 are the same car 10 and 20 % larger.
+  Hybrid/cars/NAME    only the small hard parts of the pixel car (chrome, glass, lamps, louvres, tyres, signs), in the same
+                      directions and sizes, to lie over the painted body.
 
 Sizes are map pixels, the nose to the right, the middle of the picture at 0, 0.
 """
+import contextlib
 import math
 import multiprocessing
 import os
@@ -23,11 +25,17 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from propkit import ART, OVER, RES, Prop, bleed  # noqa: E402
 import paint_people as pp  # noqa: E402
 
-DIRS, COLS, CELL = 32, 8, 112
+DIRS, COLS, CELL = 64, 8, 112
+REFERENCE = {"sedan_maroon": (1.5,)}    # the size ChicagoUnity (U005) draws its cars, shown once in the line-up
+SIZES = (1.0, 1.1, 1.2)     # each drawn for itself on the same pixel grid: a stretched drawing would have larger pixels than everything round it
 CHROME, LENS, LAMP, TYRE, WHITE = "8e96a2", "efe0ae", "b8262a", "17171b", "dcd8cc"
 GLASS, GLASS_L, GLASS_D, SEAM = "5b8aa6", "a9d2e2", "2b4258", "17130f"
 P = ART                     # one art pixel: lines lie half a pixel off the middle, so they fill one row and not parts of two
 CARS = {}
+
+
+def cell(size):
+    return 2 * math.ceil(CELL * size / 2)
 
 
 def car(width):
@@ -40,12 +48,52 @@ def car(width):
 class Car(Prop):
     """A prop with a car's shapes: long curved parts given by their two edges, and a note of which parts are details."""
 
-    def __init__(self, turn=0):
-        super().__init__(CELL * ART - .01, CELL * ART - .01)
+    def __init__(self, turn=0, size=1.0):
+        self.size = size
+        super().__init__(cell(size) * ART - .01, cell(size) * ART - .01, scale=size)
         self.details, self.strokes = set(), set()     # strokes: fine work the hybrid leaves to the painting
         self._turn = turn
         self._enter = self.at(0, 0, turn)
         self._enter.__enter__()
+
+    @contextlib.contextmanager
+    def near(self, x0, y0, x1, y1):
+        """Works only on the samples round this box (a car is hundreds of small strokes on a large sheet)."""
+        x, y = self.x, self.y
+        a, b, c, d = x[0, 1] - x[0, 0], x[1, 0] - x[0, 0], y[0, 1] - y[0, 0], y[1, 0] - y[0, 0]
+        k = a * d - b * c
+        at = [((d * (u - x[0, 0]) - b * (v - y[0, 0])) / k, (a * (v - y[0, 0]) - c * (u - x[0, 0])) / k) for u in (x0, x1) for v in (y0, y1)]
+        js, ws = zip(*at)
+        box = np.s_[max(0, int(min(ws)) - 3):max(0, int(max(ws)) + 4), max(0, int(min(js)) - 3):max(0, int(max(js)) + 4)]
+        whole = self.x, self.y, self.H, self.M, self.S
+        self.x, self.y, self.H, self.M, self.S = (f[box] for f in whole)
+        yield
+        self.x, self.y, self.H, self.M, self.S = whole
+
+    def disc(self, r, z, hexa, ry=None, **k):
+        with self.near(-r, -(ry or r), r, ry or r):
+            return super().disc(r, z, hexa, ry=ry, **k)
+
+    def ring(self, r, width, z, hexa, ry=None, **k):
+        with self.near(-r - width * 2, -(ry or r) - width * 2, r + width * 2, (ry or r) + width * 2):
+            return super().ring(r, width, z, hexa, ry=ry, **k)
+
+    def box(self, w, h, z, hexa, r=0.0, **k):
+        with self.near(-w / 2, -h / 2, w / 2, h / 2):
+            return super().box(w, h, z, hexa, r=r, **k)
+
+    def line(self, x0, y0, x1, y1, width, z, hexa, **k):
+        with self.near(min(x0, x1) - width, min(y0, y1) - width, max(x0, x1) + width, max(y0, y1) + width):
+            return super().line(x0, y0, x1, y1, width, z, hexa, **k)
+
+    def poly(self, points, z, hexa, **k):
+        xs, ys = zip(*points)
+        with self.near(min(xs), min(ys), max(xs), max(ys)):
+            return super().poly(points, z, hexa, **k)
+
+    def snap(self, x):
+        """The middle of the art pixel `x` falls in, for marks one pixel wide in a car drawn larger."""
+        return x if self.size == 1 else (math.floor(x * self.size / P) + .5) * P / self.size
 
     def detail(self, hexa, metal=0.0, power=1.0):
         self.details.add(self.mat(hexa, metal, power))
@@ -94,12 +142,12 @@ class Car(Prop):
             self.detail(hexa, metal, power)
 
     def spot(self, x, y, r, z, hexa, ry=None, metal=0.0, power=1.4, light=None, bevel=None):
-        with self.at(x, y):
+        with self.near(x - r, y - (ry or r), x + r, y + (ry or r)), self.at(x, y):
             self.disc(r, z, hexa, ry=ry, over=True, metal=metal, power=power, light=light, bevel=bevel or r)
         self.detail(hexa, metal, power)
 
     def slab(self, x, y, w, h, z, hexa, r=0.0, detail=False, metal=0.0, power=1.0, **k):
-        with self.at(x, y):
+        with self.near(x - w / 2, y - h / 2, x + w / 2, y + h / 2), self.at(x, y):
             self.box(w, h, z, hexa, r=r, over=True, metal=metal, power=power, **k)
         if detail:
             self.detail(hexa, metal, power)
@@ -113,14 +161,15 @@ def chassis(p, paint, fender, board):
     rear = [(-35.7, 11.6), (-34.5, 13.5), (-32, 15.3), (-29, 16.5), (-20, 16.5), (-18.6, 15.2), (-16, 13.4), (-13.6, 10.1)]
     for s in (-1, 1):
         p.slab(-3, 11.6 * s, 26, 3.0, 3, board, bevel=.5)
-        p.slab(-20.6, 16.2 * s, 3, 1.6, 2.5, TYRE, detail=True)
+        p.slab(-20.6, 16.2 * s, 3, 1.6, 2.5, TYRE)     # no detail of the hybrid's: it would stand out past the painted wing
         p.loft(front, 4, 6.5, fender, side=s, inner=[(5.5, 9.5), (30, 9.2), (38.6, 8.2)])
         p.loft(rear, 4, 6.5, fender, side=s, inner=[(-35.7, 11.2), (-34.7, 9.5), (-13.6, 9.9)])
 
 
 def louvres(p, x, count, y, z, paint):
-    for k in range(count):
-        at = (round(x / P) + k * 2 + .5) * P
+    # every second art pixel, whatever the car's size: a larger car has more of them
+    for k in range(round(count * p.size)):
+        at = (round(x * p.size / P) + k * 2 + .5) * P / p.size
         p.stroke(at, y - 1.2, at, y + 1.2, .95, z, pale(paint, .42), power=1.4, detail=False)
     p.strokes.add(p.mat(pale(paint, .42), 0.0, 1.4))
 
@@ -254,12 +303,14 @@ def police(p):
 @car(80)
 def taxi(p):
     saloon(p, "dca32a", "27262a")
+    # two art pixels to a check, an odd number of checks
+    wide, n = 2.22 / p.size, round((9 * p.size - 1) / 2) * 2 + 1
     for s in (-1, 1):
-        for k in range(9):
-            p.slab(-13.9 + k * 2.22, 10.4 * s, 2.22, 1.9, 16, WHITE if k % 2 else "1c1c20", detail=True, power=1.1)
+        for k in range(n):
+            p.slab(p.snap(-5.02 - (n - 1) / 2 * wide) + k * wide, 10.4 * s, wide, 1.9, 16, WHITE if k % 2 else "1c1c20", detail=True, power=1.1)
     p.slab(-4.4, 0, 8, 7.2, 22.5, "e8dcae", r=.8, detail=True, light=.8, bevel=.6)
     for k in (-1, 0, 1):        # nor do the four letters of TAXI fit: three dark marks, as a sign looks from far off
-        p.slab(-4.4 + k * 2 * P, 0, 1.0, 2.4, 23, "2a2620", detail=True, power=1.5)
+        p.slab(p.snap(-4.4) + k * 2 * P / p.size, 0, 1.0, 2.4, 23, "2a2620", detail=True, power=1.5)
 
 
 # ------------------------------------------------------------------ the big sedan
@@ -303,12 +354,12 @@ def sedan(p, paint, dark, insert, spare, light):
     p.stroke(12, P / 2, 31.5, P / 2, .9, 17.2, CHROME, metal=.8, power=1.5)
     p.stroke(31, P / 2, 34, P / 2, 1.3, 17.6, WHITE, power=1.6)
     for s in (-1, 1):
-        p.slab(-7, 11.1 * s, 14.8, 1.5, 18, GLASS, detail=True, power=1.4)
+        p.slab(-7, 11.1 * s, 14.8, 1.5, 18, GLASS, detail=True, power=1.4 if p.size == 1 else 2.4)
         p.stroke(40.2, 4.9 * s, 42.4, 4.9 * s, 1.2, 9.4, "8d939c", power=1.4)
         p.spot(34.8, 8.6 * s, 2.3, 12, "69707c", ry=2.1, metal=.8, power=1.3)
         p.slab(37, 8.6 * s, 1.7, 3.6, 12.6, LENS, r=.6, detail=True, light=.9, power=1.6)
         p.spot(-35.7, 13.3 * s, 1.55, 12, CHROME, metal=.6, power=1.3)
-        p.spot(-35.7, 13.3 * s, 1.1, 12.6, LAMP, light=.8, power=1.9)
+        p.spot(-35.7, 13.3 * s, 1.1, 12.6, LAMP, light=.8, power=1.9 if p.size == 1 else 3.5)     # or the larger cars lose them to the chrome
         louvres(p, 14.4, 8, 4.7 * s, 16, paint)
         p.stroke(-15, 12.2 * s, 4, 12.2 * s, .6, 17, light, power=1.2, detail=False)
 
@@ -334,19 +385,26 @@ def original(name):
     return Image.open(os.path.join(pp.OUT, "Ref", "cars", name + ".png")).convert("RGBA")
 
 
-def pixel_sheets(name):
-    full, over = (Image.new("RGBA", (COLS * CELL, DIRS // COLS * CELL)) for _ in range(2))
-    for n in range(DIRS):
-        p = Car(n * 360 / DIRS)
-        CARS[name][1](p)
-        img = p.pixel(True)
-        m, _, _ = pp.vote(p.M, p.light(), p.H, {k: v[2] for k, v in p.info.items()})
-        a = np.asarray(img).copy()
-        at = n % COLS * CELL, n // COLS * CELL
-        full.paste(bleed(img), at)
-        a[~np.isin(m, list(p.details))] = 0
-        over.paste(bleed(Image.fromarray(a, "RGBA")), at)
-    return full, over
+def drawing(job):
+    """One direction of one car: the whole pixel car, and its details alone."""
+    name, size, n = job
+    p = Car(n * 360 / DIRS, size)
+    CARS[name][1](p)
+    p.H *= size                                 # a larger car is higher too: the same slopes, the same light
+    img = p.pixel(True)
+    m, _, _ = pp.vote(p.M, p.light(), p.H, {k: v[2] for k, v in p.info.items()})
+    a = np.asarray(img).copy()
+    a[~np.isin(m, list(p.details))] = 0
+    return bleed(img), bleed(Image.fromarray(a, "RGBA"))
+
+
+def sheets(name, size, pool):
+    c = cell(size)
+    sheet = [Image.new("RGBA", (COLS * c, DIRS // COLS * c)) for _ in range(2)]
+    for n, pair in enumerate(pool.imap(drawing, [(name, size, n) for n in range(DIRS)])):
+        for into, img in zip(sheet, pair):
+            into.paste(img, (n % COLS * c, n // COLS * c))
+    return sheet
 
 
 def refined(name):
@@ -425,18 +483,25 @@ def fit(name):
     return (src & mine).sum() / (src | mine).sum()
 
 
-def make(name):
-    full, over = pixel_sheets(name)
-    for folder, img in (("Pixel", full), ("Hybrid", over), ("Refined", refined(name))):
-        os.makedirs(os.path.join(pp.OUT, folder, "cars"), exist_ok=True)
-        img.save(os.path.join(pp.OUT, folder, "cars", name + ".png"), optimize=True)
-    return f"{name}: silhouette overlap with the original {fit(name):.3f}"
+def save(folder, name, img):
+    os.makedirs(os.path.join(pp.OUT, folder, "cars"), exist_ok=True)
+    img.save(os.path.join(pp.OUT, folder, "cars", name + ".png"), optimize=True)
 
 
 def main():
-    with multiprocessing.Pool(min(7, os.cpu_count() or 1)) as pool:
-        for line in pool.imap(make, sys.argv[1:] or list(CARS)):
-            print(line, flush=True)
+    # a few hundred megabytes each: more of them than this only fill the memory
+    with multiprocessing.Pool(min(5, os.cpu_count() or 1), maxtasksperchild=40) as pool:
+        names = sys.argv[1:] or list(CARS)
+        for name, img, overlap in zip(names, pool.imap(refined, names), pool.imap(fit, names)):
+            save("Refined", name, img)
+            print(f"{name}: silhouette overlap with the original {overlap:.3f}", flush=True)
+        for name in names:
+            for size in SIZES + REFERENCE.get(name, ()):
+                full, over = sheets(name, size, pool)
+                end = "" if size == 1 else f"_{size * 100:.0f}"
+                save("Pixel", name + end, full)
+                save("Hybrid", name + end, over)
+                print(f"{name} at {size:.0%}: {full.size}", flush=True)
 
 
 if __name__ == "__main__":

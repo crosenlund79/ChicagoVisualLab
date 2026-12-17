@@ -11,7 +11,7 @@ namespace Chicago.Lab.EditorTools
     /// <summary>
     /// Bakes the cast's raw sheets into Library/LabBake (Tools/art/paint_people.py finishes them):
     ///   t10_ID.png, t00_ID.png   the painted look at 10 and 0 degrees, 16 directions x 10 poses, 256 px cells
-    ///   px_ID.png + px_ID.json   material, light and height at 10 degrees for the pixel-art step
+    ///   px_ID.png, p0_ID.png, px_ID.json   material, light and height at 10 and 0 degrees for the pixel-art step
     /// Batch mode: -executeMethod Chicago.Lab.EditorTools.FigureBaker.Bake (it draws, so not with -nographics).
     /// </summary>
     public static class FigureBaker
@@ -38,6 +38,8 @@ namespace Chicago.Lab.EditorTools
                 Sheet(rig, material, 0, 0, Raw, Raw, Span, Span, 0, 8, Path.Combine(dir, $"t00_{id}.png"));
                 // the feet stand 4 art pixels below the middle of the cell
                 Sheet(rig, material, 10, 1, CellW * Over, CellH * Over, CellW / ArtPerMetre, CellH / ArtPerMetre, 4f / ArtPerMetre, 1, Path.Combine(dir, $"px_{id}.png"));
+                // straight above: the feet stand in the middle
+                Sheet(rig, material, 0, 1, CellW * Over, CellH * Over, CellW / ArtPerMetre, CellH / ArtPerMetre, 0, 1, Path.Combine(dir, $"p0_{id}.png"));
                 string F(float f) => f.ToString(CultureInfo.InvariantCulture);
                 File.WriteAllText(Path.Combine(dir, $"px_{id}.json"),
                     "{" + string.Join(",", rig.Cloths.Select(c => $"\"{c.Number}\":{{\"hex\":\"{c.Hex}\",\"rough\":{F(c.Rough)},\"metal\":{F(c.Metal)}}}")) + "}");

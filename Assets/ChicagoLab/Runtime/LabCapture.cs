@@ -14,7 +14,7 @@ namespace Chicago.Lab
     /// <summary>
     /// The player's own screenshots and measurements:
     ///   ChicagoVisualLab.exe -shots &lt;folder&gt;    every scene in the combinations worth comparing, same place, same moment
-    ///   ChicagoVisualLab.exe -clips &lt;folder&gt;    frames of cars turning, of rain, and of Danny going indoors on a split screen
+    ///   ChicagoVisualLab.exe -clips &lt;folder&gt;    frames of people walking, cars turning, a ride round the corner, and Danny going indoors on a split screen
     ///   ChicagoVisualLab.exe -bench &lt;file&gt;      frame times
     ///   ChicagoVisualLab.exe -tour &lt;folder&gt;     presses the lab's own keys, walks Danny through the doors, photographs the window
     /// </summary>
@@ -85,7 +85,18 @@ namespace Chicago.Lab
             if (lab.Danny != null) { lab.Danny.Pos = danny ?? lab.Stage.Start; lab.Danny.Facing = lab.Stage.StartFacing; }
         }
 
-        void Set(int side, Look look, CarStyle cars, bool cut) { lab.SetLook(side, look); lab.SetCars(side, cars); lab.SetCut(side, cut); }
+        /// <summary>One combination of styles, and what its pictures are called.</summary>
+        readonly struct Mix
+        {
+            public readonly PeopleStyle People; public readonly bool Things; public readonly CarStyle Cars; public readonly int Size;
+            public Mix(PeopleStyle people, bool things, CarStyle cars, int size = 0) { People = people; Things = things; Cars = cars; Size = size; }
+            public override string ToString() => $"{People}{(Things ? "+" : "")}_{Cars}_{LabCar.Sizes[Size] * 100:0}";
+        }
+
+        void Set(int side, Mix m, bool cut, bool steps = false)
+        {
+            lab.SetPeople(side, m.People); lab.SetThings(side, m.Things); lab.SetCars(side, m.Cars); lab.SetSize(side, m.Size); lab.SetCut(side, cut); lab.SetSteps(side, steps);
+        }
 
         void Sky(string sky)
         {
@@ -94,53 +105,35 @@ namespace Chicago.Lab
             lab.Fog = sky != "day";
         }
 
-        static readonly (Look, CarStyle)[] Pairs =
+        static readonly Mix Today = new(PeopleStyle.Painted10, false, CarStyle.Painted), Chosen = new(PeopleStyle.Pixel0, true, CarStyle.Pixel, 2);
+        /// <summary>The four ways of drawing people, with everything else the same.</summary>
+        static readonly Mix[] Figures =
         {
-            (Look.Current, CarStyle.Painted), (Look.Current, CarStyle.Refined), (Look.PixelPeople, CarStyle.Painted), (Look.PixelPeople, CarStyle.Refined),
-            (Look.PixelPeople, CarStyle.Pixel), (Look.Hybrid, CarStyle.Pixel), (Look.Hybrid, CarStyle.Hybrid)
+            new(PeopleStyle.Painted10, true, CarStyle.Pixel, 2), new(PeopleStyle.Painted0, true, CarStyle.Pixel, 2), new(PeopleStyle.Pixel10, true, CarStyle.Pixel, 2), Chosen
+        };
+        static readonly Mix[] Plain =
+        {
+            Today, new(PeopleStyle.Painted0, false, CarStyle.Painted), new(PeopleStyle.Pixel10, false, CarStyle.Painted), new(PeopleStyle.Pixel0, false, CarStyle.Painted)
         };
 
-        IEnumerator Take(Exhibit e, string place, string[] skies, bool[] cuts, IEnumerable<(Look, CarStyle)> pairs, Vector2? danny = null)
+        static IEnumerable<Mix> Sized(PeopleStyle people, bool things, params CarStyle[] cars) =>
+            from c in cars from s in Enumerable.Range(0, LabCar.Sizes.Length) select new Mix(people, things, c, s);
+
+        IEnumerator Take(Exhibit e, string place, string[] skies, bool[] cuts, IEnumerable<Mix> mixes, Vector2? danny = null)
         {
             Go(e, place, danny);
             foreach (string sky in skies)
             foreach (bool cut in cuts)
-            foreach (var (look, cars) in pairs)
+            foreach (var mix in mixes)
             {
                 Sky(sky);
-                Set(0, look, cars, cut);
-                Save($"{e}_{place}_{sky}{(cut ? "_cut" : "")}_{look}_{cars}");
+                Set(0, mix, cut);
+                Save($"{e}_{place}_{sky}{(cut ? "_cut" : "")}_{mix}");
                 yield return null;
             }
         }
 
-        static IEnumerable<(Look, CarStyle)> All() =>
-            from Look l in Enum.GetValues(typeof(Look)) from CarStyle c in Enum.GetValues(typeof(CarStyle)) select (l, c);
-
-        /// <summary>The same view with only the cars, without their shadows, and without them: how far does each treatment stand out?</summary>
-        IEnumerator Measure(Exhibit e, string place, string[] skies, bool cut = false, Vector2? danny = null)
-        {
-            Go(e, place, danny);
-            foreach (string sky in skies)
-            {
-                Sky(sky);
-                lab.Stage.HidePeople = true;
-                LabCar.Shadows = false;
-                foreach (CarStyle c in Enum.GetValues(typeof(CarStyle)))
-                {
-                    Set(0, Look.Current, c, cut);
-                    Save($"m_{e}_{place}_{sky}_cars_{c}");
-                    yield return null;
-                }
-                lab.Stage.HideCars = true;
-                Save($"m_{e}_{place}_{sky}_cars_none");
-                yield return null;
-                lab.Stage.HideCars = lab.Stage.HidePeople = false;
-                LabCar.Shadows = true;
-            }
-        }
-
-        /// <summary>The same for people, in front of cars and furniture as they come.</summary>
+        /// <summary>The same view with people and without them, shadows left out: how far does each treatment stand out?</summary>
         IEnumerator MeasurePeople(Exhibit e, string place, string[] skies, bool cut, Vector2? danny = null)
         {
             Go(e, place, danny);
@@ -148,16 +141,17 @@ namespace Chicago.Lab
             {
                 Sky(sky);
                 LabFigure.Shadows = false;
-                foreach (var (look, cars) in new[] { (Look.Current, CarStyle.Painted), (Look.Overhead, CarStyle.Painted), (Look.PixelPeople, CarStyle.Painted), (Look.Hybrid, CarStyle.Painted) })
+                foreach (bool things in new[] { false, true })
                 {
-                    Set(0, look, cars, cut);
-                    Save($"m_{e}_{place}_{sky}_people_{look}");
-                    if (look is Look.Current or Look.Hybrid)
+                    foreach (PeopleStyle p in Enum.GetValues(typeof(PeopleStyle)))
                     {
-                        lab.Stage.HidePeople = true;
-                        Save($"m_{e}_{place}_{sky}_nobody_{look}");
-                        lab.Stage.HidePeople = false;
+                        Set(0, new Mix(p, things, things ? CarStyle.Pixel : CarStyle.Painted), cut);
+                        Save($"m_{e}_{place}_{sky}_{(things ? "pixel" : "painted")}_{p}");
+                        yield return null;
                     }
+                    lab.Stage.HidePeople = true;
+                    Save($"m_{e}_{place}_{sky}_{(things ? "pixel" : "painted")}_nobody");
+                    lab.Stage.HidePeople = false;
                     yield return null;
                 }
                 LabFigure.Shadows = true;
@@ -166,75 +160,77 @@ namespace Chicago.Lab
 
         IEnumerator Shots()
         {
-            bool[] no = { false }, yes = { true }, either = { false, true };
+            bool[] no = { false }, yes = { true };
             string[] night = { "night" }, dayNight = { "day", "night" }, sky3 = { "day", "night", "night_rain" };
             Vector2 doorstep = new(120, 246), lane = new(440, 190);
+            var all = new[] { CarStyle.Painted, CarStyle.Refined, CarStyle.Pixel, CarStyle.Hybrid };
+            var pixel = Sized(PeopleStyle.Pixel0, true, CarStyle.Pixel).ToArray();
             var work = new List<IEnumerator>
             {
-                Take(Exhibit.LineUp, "cars", sky3, no, Pairs.Take(1)), Take(Exhibit.LineUp, "carsclose", dayNight, no, Pairs.Take(1)),
-                Take(Exhibit.Street, "wide", new[] { "day", "dusk", "night", "night_rain" }, no, All()),
-                Take(Exhibit.Street, "close", new[] { "day", "night", "night_rain" }, no, Pairs),
-                Take(Exhibit.Street, "driving", night, no, Pairs),
-                Take(Exhibit.Street, "north", dayNight, either, Pairs), Take(Exhibit.Street, "south", dayNight, either, Pairs),
-                Take(Exhibit.Speakeasy, "wide", night, no, Pairs), Take(Exhibit.Speakeasy, "front", sky3, either, Pairs, doorstep),
-                Take(Exhibit.Speakeasy, "garage", dayNight, yes, Pairs, lane), Take(Exhibit.Speakeasy, "garageclose", night, yes, Pairs, lane),
-                Take(Exhibit.Cemetery, "gate", sky3, no, Pairs), Take(Exhibit.Cemetery, "chapel", dayNight, either, Pairs), Take(Exhibit.Cemetery, "nave", dayNight, yes, Pairs),
-                Measure(Exhibit.Street, "wide", new[] { "day", "dusk", "night", "night_rain" }), Measure(Exhibit.Cemetery, "gate", sky3),
-                Measure(Exhibit.Speakeasy, "front", sky3, false, doorstep), Measure(Exhibit.Speakeasy, "garage", night, true, lane),
-                MeasurePeople(Exhibit.Street, "wide", sky3, false), MeasurePeople(Exhibit.Street, "north", dayNight, true), MeasurePeople(Exhibit.Cemetery, "nave", night, true)
+                Take(Exhibit.LineUp, "wide", dayNight, no, Figures.Take(1)), 
+                Take(Exhibit.LineUp, "cars", dayNight, no, pixel), Take(Exhibit.LineUp, "sizes", dayNight, no, Sized(PeopleStyle.Pixel0, true, all).Where(m => m.Size == 0)),
+                Take(Exhibit.Street, "wide", sky3, no, Figures.Concat(Plain).Concat(Sized(PeopleStyle.Pixel0, true, all)).Distinct()),
+                Take(Exhibit.Street, "close", sky3, no, Figures.Concat(Plain)),
+                Take(Exhibit.Street, "driving", dayNight, no, pixel.Append(Today)),
+                Take(Exhibit.Street, "north", dayNight, yes, Figures.Append(Today)), Take(Exhibit.Street, "south", dayNight, yes, Figures.Append(Today)),
+                Take(Exhibit.Speakeasy, "wide", night, yes, Figures.Append(Today)), Take(Exhibit.Speakeasy, "close", night, yes, Figures.Append(Today)),
+                Take(Exhibit.Speakeasy, "front", sky3, no, pixel.Append(Today), doorstep),
+                Take(Exhibit.Speakeasy, "garage", dayNight, yes, Sized(PeopleStyle.Pixel0, true, all), lane), Take(Exhibit.Speakeasy, "garageclose", night, yes, Sized(PeopleStyle.Pixel0, true, all), lane),
+                Take(Exhibit.Cemetery, "gate", sky3, no, pixel.Append(Today)), Take(Exhibit.Cemetery, "chapel", dayNight, no, new[] { Today, Chosen }),
+                MeasurePeople(Exhibit.Street, "wide", sky3, false), MeasurePeople(Exhibit.Street, "north", dayNight, true), MeasurePeople(Exhibit.Speakeasy, "wide", night, true)
             };
             foreach (var w in work) while (w.MoveNext()) yield return w.Current;
-
-            // the split screen
-            lab.Split = true;
-            foreach (var (e, place, sky, cut, danny) in new[] { (Exhibit.Street, "north", "night", true, (Vector2?)null), (Exhibit.Street, "wide", "night_rain", false, null), (Exhibit.Speakeasy, "garage", "night", true, lane), (Exhibit.Cemetery, "nave", "day", true, null) })
-            {
-                Go(e, place, danny);
-                Sky(sky);
-                Set(0, Look.Current, CarStyle.Painted, cut); Set(1, Look.Hybrid, CarStyle.Pixel, cut);
-                Save($"split_{e}_{place}_{sky}");
-                yield return null;
-                Set(0, Look.PixelPeople, CarStyle.Refined, false); Set(1, Look.PixelPeople, CarStyle.Refined, true);
-                Save($"split_{e}_{place}_{sky}_roofs");
-                yield return null;
-            }
-            lab.Split = false;
         }
 
         IEnumerator Clips()
         {
-            // a full turn in 15 seconds: four treatments of the same car
+            // the four ways of drawing people, walking on the spot and turning
             lab.Show(Exhibit.LineUp);
             Sky("day");
-            lab.Eye = new Vector2(0, LabScenes.CarRows + 286);
-            lab.Zoom = 1.9f;
-            for (int i = 0; i < 150; i++)
+            lab.Eye = new Vector2(-120, 47);
+            lab.Zoom = 1.8f;
+            for (int i = 0; i < 110; i++)
             {
-                lab.Clock = i * .1f;
-                Save($"spin_{i:000}", 1280, 400);
+                lab.Clock = i * .04f;
+                Save($"walk_{i:000}", 1440, 1080);
                 yield return null;
             }
-            // the corner in the rain, painted and pixel cars
-            foreach (var (look, cars) in new[] { (Look.Current, CarStyle.Painted), (Look.PixelPeople, CarStyle.Pixel) })
+            // pixel and hybrid cars turning on the spot by half a degree a frame: in steps as in v0.2, and smoothly
+            lab.Eye = new Vector2(180, LabScenes.CarRows + 286);
+            lab.Zoom = 6.17f;       // 3.6 screen pixels to a map pixel: twice the game's scale at 1080p
+            foreach (bool steps in new[] { true, false })
             {
-                lab.Show(Exhibit.Street);
-                Sky("night_rain");
-                Set(0, look, cars, false);
-                lab.Eye = new Vector2(330, 60);
-                lab.Zoom = LabMap.FootZoom;
-                for (int i = 0; i < 100; i++)
+                Set(0, new Mix(PeopleStyle.Pixel0, true, CarStyle.Pixel, 1), false, steps);
+                for (int i = 0; i < 180; i++)
                 {
-                    lab.Clock = 12.2f + i * .04f;
-                    Save($"corner_{cars}_{i:000}", 1280, 720);
+                    lab.Clock = i * .5f * Mathf.Deg2Rad / .42f;
+                    Save($"spin_{(steps ? "steps" : "smooth")}_{i:000}", 1200, 420);
                     yield return null;
                 }
             }
-            // Danny goes into the club, on a split screen; the house opens for him
+            // riding round the corner at the driving zoom
+            foreach (var (name, mix, steps) in new[] { ("steps", Chosen, true), ("smooth", Chosen, false), ("hybrid_steps", new Mix(PeopleStyle.Pixel0, true, CarStyle.Hybrid, 2), true), ("hybrid", new Mix(PeopleStyle.Pixel0, true, CarStyle.Hybrid, 2), false) })
+            {
+                lab.Show(Exhibit.Street);
+                Sky("day");
+                Set(0, mix, false, steps);
+                lab.Clock = 13;
+                lab.Ride(true);
+                for (int i = 0; i < 105; i++)
+                {
+                    lab.Clock = 13 + i / 30f;
+                    lab.Along(1 / 30f);
+                    Save($"ride_{name}_{i:000}", 1080, 1080);
+                    yield return null;
+                }
+                lab.Ride(false);
+            }
+            // Danny walks along the street and into the club, on a split screen; the house opens for him
             lab.Show(Exhibit.Street);
             Sky("night");
             lab.Split = true;
-            Set(0, Look.Current, CarStyle.Painted, false);
-            Set(1, Look.Hybrid, CarStyle.Pixel, false);
+            Set(0, Today, false);
+            Set(1, Chosen, false);
             lab.Zoom = LabMap.FootZoom;
             lab.Danny.Pos = new Vector2(-70, -112);
             Vector2[] way = { new(8, -116), new(6, -180), new(-22, -232), new(4, -186), new(8, -114), new(-30, -112) };
@@ -331,13 +327,31 @@ namespace Chicago.Lab
             foreach (int c in new[] { 2, 0, 3, 1 })
             {
                 yield return Press(Key.Digit5 + c);
-                var kept = left.Look;
-                apart &= left.Cars == (CarStyle)c;
-                for (int l = 3; l >= 0; l--) { yield return Press(Key.Digit1 + l); apart &= left.Look == (Look)l && left.Cars == (CarStyle)c; }
-                apart &= left.Look == Look.Current || kept == left.Look;
+                for (int l = 3; l >= 0; l--) { yield return Press(Key.Digit1 + l); apart &= left.People == (PeopleStyle)l && left.Cars == (CarStyle)c; }
             }
             Check("keys 1-4 and 5-8: all sixteen combinations, neither resets the other", apart);
-            yield return Press(Key.Digit3); yield return Press(Key.Digit7);
+            yield return Press(Key.Digit4); yield return Press(Key.Digit7);
+            var sedan = lab.Stage.Cars.First(c => c.Name == "sedan_maroon");
+            float tight = LabStage.HalfRoad - (sedan.Where(1).at.y + 16.5f);
+            yield return Press(Key.Digit9);
+            bool sized = left.Size == 1;
+            yield return Press(Key.Digit9);
+            Check("9: 110, then 120 %; the parked car keeps its distance from the kerb", sized && left.Size == 2 && Mathf.Abs(LabStage.HalfRoad - (sedan.Where(1.2f).at.y + 16.5f * 1.2f) - tight) < .1f);
+            yield return Photo("tour_02_largest_cars");
+            yield return Press(Key.Digit9);
+            Check("9: back to 100 %, people and cars as they were", left.Size == 0 && left.People == PeopleStyle.Pixel0 && left.Cars == CarStyle.Pixel);
+            yield return Press(Key.Digit0);
+            Check("0: pixel furniture, with any people", left.PixelThings && left.People == PeopleStyle.Pixel0);
+            yield return Press(Key.T);
+            Check("T: turning in steps", left.Steps);
+            yield return Press(Key.T);
+            yield return Press(Key.C);
+            yield return new WaitForSeconds(1);
+            Check("C: the camera rides along", lab.Riding && (lab.Eye - lab.Stage.Ride.Where(1).at).magnitude < 420);
+            yield return Photo("tour_02_riding");
+            yield return Press(Key.C);
+            yield return new WaitForSeconds(.5f);
+            Check("C: and back to Danny", !lab.Riding && (lab.Eye - lab.Danny.Pos).magnitude < 30 && lab.Zoom == LabMap.FootZoom);
             yield return Press(Key.V);
             Check("V opens the houses", left.Cut && lab.Stage.Buildings.Where(b => b.Open != null).All(b => b.IsOpen[0]));
             yield return Photo("tour_02_cutaway");
@@ -351,11 +365,15 @@ namespace Chicago.Lab
             yield return Walk("out again", new Vector2(140, -262), new Vector2(150, -186), new Vector2(207, -178), new Vector2(207, -112));
             yield return Press(Key.X);
             Check("X splits the screen", lab.Split && lab.Views[1].enabled && lab.Views[1].rect.x == .5f);
-            yield return Press(Key.E); yield return Press(Key.Digit4); yield return Press(Key.Digit8); yield return Press(Key.V);
-            Check("E, then 4, 8 and V change the right side only", right.Look == Look.Hybrid && right.Cars == CarStyle.Hybrid && right.Cut && left.Look == Look.PixelPeople && left.Cars == CarStyle.Pixel && !left.Cut);
+            int was = right.Size;
+            yield return Press(Key.E); yield return Press(Key.Digit3); yield return Press(Key.Digit8); yield return Press(Key.Digit9); yield return Press(Key.Digit0); yield return Press(Key.V);
+            Check("E, then 3, 8, 9, 0 and V change the right side only", right.People == PeopleStyle.Pixel10 && right.Cars == CarStyle.Hybrid && right.Size == (was + 1) % 3 && !right.PixelThings && right.Cut
+                && left.People == PeopleStyle.Pixel0 && left.Cars == CarStyle.Pixel && left.Size == 0 && left.PixelThings && !left.Cut);
             yield return Photo("tour_04_split_roofs_one_side");
             yield return Press(Key.Q); yield return Press(Key.Digit1); yield return Press(Key.Digit5);
-            Check("Q, then 1 and 5 change the left side only", left.Look == Look.Current && left.Cars == CarStyle.Painted && right.Look == Look.Hybrid && right.Cars == CarStyle.Hybrid);
+            Check("Q, then 1 and 5 change the left side only", left.People == PeopleStyle.Painted10 && left.Cars == CarStyle.Painted && right.People == PeopleStyle.Pixel10 && right.Cars == CarStyle.Hybrid);
+            // the far side back to the testers' favourites for the pictures
+            yield return Press(Key.E); yield return Press(Key.Digit4); yield return Press(Key.Digit7); yield return Press(Key.Digit9); yield return Press(Key.Digit9); yield return Press(Key.Digit0); yield return Press(Key.V); yield return Press(Key.Q); yield return Press(Key.Digit0);
             yield return Press(Key.R);
             Check("R brings rain", lab.Rain);
             yield return Press(Key.H);
@@ -364,7 +382,7 @@ namespace Chicago.Lab
             yield return Press(Key.L);
             Check("L: night to day", lab.Hour == Hour.Day);
             yield return Press(Key.Tab);
-            Check("Tab: the speakeasy, styles, split screen and hour kept", lab.exhibit == Exhibit.Speakeasy && lab.Split && lab.Hour == Hour.Day && right.Cars == CarStyle.Hybrid);
+            Check("Tab: the speakeasy, styles, split screen and hour kept", lab.exhibit == Exhibit.Speakeasy && lab.Split && lab.Hour == Hour.Day && right.Cars == CarStyle.Pixel);
             yield return Press(Key.L); yield return Press(Key.L);
             yield return Walk("from the lounge through the side door into the garage", new Vector2(60, -90), new Vector2(150, -20), new Vector2(150, 14), new Vector2(300, 20), new Vector2(370, 22), new Vector2(462, 30), new Vector2(466, 176));
             yield return Photo("tour_06_garage_split");
@@ -381,6 +399,8 @@ namespace Chicago.Lab
             yield return Photo("tour_08_lineup");
             lab.Eye = new Vector2(8, LabScenes.CarRows + 140);
             yield return Photo("tour_09_car_lineup");
+            lab.Eye = new Vector2(8, LabScenes.SizeRow - 40);
+            yield return Photo("tour_10_sizes");
             log.AppendLine(failed == 0 ? "all checks passed" : failed + " checks failed");
             File.WriteAllText(Path.Combine(folder, "tour.txt"), log.ToString());
             InputSystem.RemoveDevice(keys);
@@ -395,15 +415,16 @@ namespace Chicago.Lab
             Application.targetFrameRate = -1;
             var report = new StringBuilder();
             report.AppendLine($"{SystemInfo.graphicsDeviceName} | {SystemInfo.processorType} | {Screen.width}x{Screen.height} | {(Debug.isDebugBuild ? "development" : "release")} player | Unity {Application.unityVersion}");
-            report.AppendLine("scene;people and props;cars;view;people;cpu ms median;cpu ms 95%;gpu ms median;frame ms median;draw calls median");
+            report.AppendLine("scene;styles;view;people;cpu ms median;cpu ms 95%;gpu ms median;frame ms median;draw calls median");
             using var calls = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
             var timing = new FrameTiming[1];
-            (Look l, CarStyle c, bool cut, bool split, bool rain, int crowd)[] runs =
+            var refined = new Mix(PeopleStyle.Pixel10, false, CarStyle.Refined);
+            (Mix mix, bool cut, bool split, bool rain, int crowd)[] runs =
             {
-                (Look.Current, CarStyle.Painted, false, false, false, 0), (Look.Current, CarStyle.Refined, false, false, false, 0), (Look.PixelPeople, CarStyle.Pixel, false, false, false, 0),
-                (Look.Hybrid, CarStyle.Hybrid, false, false, false, 0), (Look.Current, CarStyle.Painted, true, false, false, 0), (Look.Hybrid, CarStyle.Pixel, true, false, false, 0),
-                (Look.Current, CarStyle.Painted, false, false, true, 0), (Look.Current, CarStyle.Painted, false, true, false, 0), (Look.Current, CarStyle.Painted, true, true, true, 0),
-                (Look.Current, CarStyle.Painted, false, false, false, 500), (Look.PixelPeople, CarStyle.Pixel, false, false, false, 500), (Look.Current, CarStyle.Painted, false, true, false, 500)
+                (Today, false, false, false, 0), (refined, false, false, false, 0), (new Mix(PeopleStyle.Pixel0, true, CarStyle.Pixel), false, false, false, 0), (Chosen, false, false, false, 0),
+                (new Mix(PeopleStyle.Pixel0, true, CarStyle.Pixel, 2), false, false, false, 0), (new Mix(PeopleStyle.Pixel0, true, CarStyle.Hybrid, 2), false, false, false, 0),
+                (Chosen, true, false, false, 0), (Chosen, false, false, true, 0), (Today, false, true, false, 0), (Today, true, true, true, 0),
+                (Today, false, false, false, 500), (Chosen, false, false, false, 500)
             };
             foreach (var e in new[] { Exhibit.Street, Exhibit.Speakeasy, Exhibit.Cemetery })
             foreach (var run in runs)
@@ -412,7 +433,7 @@ namespace Chicago.Lab
                 lab.Split = run.split;
                 lab.Show(e);
                 Sky(run.rain ? "night_rain" : "night");
-                Set(0, run.l, run.c, run.cut); Set(1, Look.Hybrid, CarStyle.Pixel, run.cut);
+                Set(0, run.mix, run.cut); Set(1, Chosen, run.cut);
                 lab.Zoom = LabMap.FootZoom;
                 lab.Eye = lab.Stage.Shots.First(s => s.name == (e == Exhibit.Street ? "wide" : e == Exhibit.Speakeasy ? "front" : "gate")).at;
                 var rnd = new System.Random(7);
@@ -435,13 +456,17 @@ namespace Chicago.Lab
                     cpu.Add(timing[0].cpuMainThreadFrameTime);
                     if (timing[0].gpuFrameTime > 0) gpu.Add(timing[0].gpuFrameTime);
                 }
-                string view = (run.split ? "split, right side hybrid + pixel cars" : "one picture") + (run.cut ? ", cutaway" : "") + (run.rain ? ", rain" : "");
-                report.AppendLine($"{e};{run.l};{run.c};{view};{lab.Stage.People.Count};{At(cpu, .5):0.00};{At(cpu, .95):0.00};{At(gpu, .5):0.00};{At(frame, .5):0.00};{At(draws, .5):0}");
+                string view = (run.split ? "split, right side " + Chosen : "one picture") + (run.cut ? ", cutaway" : "") + (run.rain ? ", rain" : "");
+                report.AppendLine($"{e};{run.mix};{view};{lab.Stage.People.Count};{At(cpu, .5):0.00};{At(cpu, .95):0.00};{At(gpu, .5):0.00};{At(frame, .5):0.00};{At(draws, .5):0}");
             }
             report.AppendLine();
             report.AppendLine("texture memory, KB: all seven cars in each treatment (the hybrid needs the painted ones as well)");
             foreach (CarStyle c in Enum.GetValues(typeof(CarStyle)))
-                report.AppendLine($"{c};{LabArt.Bytes(LabScenes.CarRow.Select(n => LabCar.Sheet(c, n))) / 1024}");
+            foreach (float size in LabCar.Sizes)
+                report.AppendLine($"{c} {size * 100:0} %;{LabArt.Bytes(LabScenes.CarRow.Select(n => LabCar.Sheet(c, n, size))) / 1024}");
+            report.AppendLine("the cast of seven in each treatment");
+            foreach (PeopleStyle p in Enum.GetValues(typeof(PeopleStyle)))
+                report.AppendLine($"{p};{LabArt.Bytes(new[] { "mercer", "cop", "gent_a", "lady_a", "bartender", "evening_a", "worker_a" }.Select(n => LabFigure.Sheet(p, n))) / 1024}");
             File.WriteAllText(file, report.ToString());
         }
 

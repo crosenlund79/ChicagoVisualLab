@@ -4,8 +4,8 @@ using UnityEngine.Rendering;
 
 namespace Chicago.Lab
 {
-    /// <summary>The three ways of drawing people the lab compares.</summary>
-    public enum PeopleStyle { Baked10, Baked0, Pixel }
+    /// <summary>The four ways of drawing people, on keys 1 to 4: painted or pixel art, seen from 10 degrees or from straight above.</summary>
+    public enum PeopleStyle { Painted10, Painted0, Pixel10, Pixel0 }
 
     /// <summary>Pictures, sprites and materials, each loaded or made once.</summary>
     public static class LabArt

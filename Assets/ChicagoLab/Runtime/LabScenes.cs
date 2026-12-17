@@ -26,16 +26,19 @@ namespace Chicago.Lab
         static Vector2 V(float x, float y) => new(x, y);
         static Rect Between(float x0, float y0, float x1, float y1) => Rect.MinMaxRect(x0, y0, x1, y1);
 
-        // ------------------------------------------------------------------ the same four people, three ways
+        // ------------------------------------------------------------------ the same four people, four ways
 
-        public static readonly float[] LineRows = { -118, -8, 102 };
-        public const float CarRows = 360;
+        public static readonly float[] LineRows = { -118, -8, 102, 212 };
+        public const float CarRows = 360, SizeRow = CarRows + 400;
+        /// <summary>One car at every size beside Danny, with what ChicagoUnity has now for comparison.</summary>
+        public static readonly (float size, float x, string text)[] SizeLine =
+            { (1, -400, "100 %  the lab so far"), (1.1f, -205, "110 %"), (1.2f, 0, "120 %"), (LabCar.GameSize, 235, "150 %  ChicagoUnity today (U005)") };
         public static readonly string[] CarRow = { "sedan_maroon", "sedan_black", "lefty", "coupe", "coupe_b", "police", "taxi" };
 
         static void LineUp(LabStage s)
         {
-            s.Tile("Ref/city/sidewalk", Between(-900, -600, 900, 1000), 192, LabStage.Ground);
-            for (int row = 0; row < 3; row++)
+            s.Tile("Ref/city/sidewalk", Between(-1300, -700, 1300, 1300), 192, LabStage.Ground);
+            for (int row = 0; row < 4; row++)
             for (int who = 0; who < 4; who++)
             {
                 string name = LabFigure.Cast[who];
@@ -49,12 +52,18 @@ namespace Chicago.Lab
                 f.OnTheSpot = true;
             }
             foreach (float x in new[] { -420f, -140, 140, 420 })
-            foreach (float y in new[] { -190f, 170 })
+            foreach (float y in new[] { -190f, 150 })
                 s.Light(V(x, y), 330, .62f, new Color(1, .82f, .58f));
             // south of the people: every car in every treatment, and one of each turning on the spot
             for (int style = 0; style < 4; style++)
             {
-                for (int n = 0; n < CarRow.Length; n++) s.Car(CarRow[n], V(-300 + n * 108 - (n > 1 ? 14 : 0), CarRows + style * 62), 0).Always = (CarStyle)style;
+                for (int n = 0; n < CarRow.Length; n++)
+                {
+                    float x = -300 + n * 108 - (n > 1 ? 14 : 0);
+                    var car = s.Car(CarRow[n], V(x, CarRows + style * 62), 0);
+                    car.Always = (CarStyle)style;
+                    car.Give = V(x - 8, 0);         // larger cars move apart
+                }
             }
             for (int style = 0; style < 4; style++)
             {
@@ -62,22 +71,29 @@ namespace Chicago.Lab
                 car.Always = (CarStyle)style;
                 car.Spin = .42f;
             }
+            foreach (var (size, x, _) in SizeLine)
+            {
+                s.Car("sedan_maroon", V(x, SizeRow), 0).AlwaysSize = size;
+                s.Person("mercer", V(x - 20, SizeRow - 22 - 17 * size), 90);
+                s.Person("lady_a", V(x + 24, SizeRow - 22 - 17 * size), 60);
+            }
             foreach (float x in new[] { -360f, -120, 120, 360 })
-            foreach (float y in new[] { 330f, 520, 680 })
+            foreach (float y in new[] { 330f, 520, 680, 800 })
                 s.Light(V(x, y), 330, .62f, new Color(1, .82f, .58f));
             s.Start = V(0, 190);
-            s.Limits = Between(-520, -290, 520, 700);
+            s.Limits = Between(-520, -290, 520, 820);
             s.Shots.Add(("cars", V(8, CarRows + 140), 1.2f));
             s.Shots.Add(("carsclose", V(-196, CarRows + 93), 2.2f));
-            s.Shots.Add(("wide", V(8, -8), 1.2f));
-            s.Shots.Add(("close", V(-242, -8), 2.4f));
+            s.Shots.Add(("wide", V(8, 47), 1.2f));
+            s.Shots.Add(("close", V(-242, 47), 2.4f));
+            s.Shots.Add(("sizes", V(-40, SizeRow - 20), 1.2f));
         }
 
         // ------------------------------------------------------------------ A: a street
 
         static void Street(LabStage s)
         {
-            const float R = 92, W = 156;                // half the road, and where the buildings begin
+            const float R = LabStage.HalfRoad, W = 156;                // half the road, and where the buildings begin
             const float X0 = 330, X1 = 490, XW = 60;    // the cross street and its sidewalks
             // yards behind the houses, seen once the roofs are off
             s.Tile("Ref/city/cobbles", Between(-1100, -900, 1200, 900), 112, LabStage.Ground - 1, new Color(.72f, .72f, .76f));
@@ -162,18 +178,19 @@ namespace Chicago.Lab
             foreach (var p in new[] { V(-20, 76), V(200, -74), V(-380, 70), V(450, -60) }) s.Flat("Ref/decals/puddle", p, 84, LabStage.Decal, 0, 0, p.x, new Color(1.3f, 1.3f, 1.3f, .42f));
 
             // traffic keeps to the right; the cabriolet comes from the west and turns south at the corner
-            s.Car("sedan_maroon", V(-110, 71), 0);
-            s.Car("police", V(190, -72), 180);
-            s.Car("lefty", V(-246, 72), 0);
-            s.Car("coupe", V(-8, -72), 180);
-            s.Car("sedan_black", V(-420, -71), 180);
-            s.Car("coupe_b", V(120, 72), 0);
+            s.Park("sedan_maroon", V(-110, R), V(0, -1), 0);
+            s.Park("police", V(190, -R), V(0, 1), 180);
+            s.Park("lefty", V(-246, R), V(0, -1), 0);
+            s.Park("coupe", V(-8, -R), V(0, 1), 180);
+            s.Park("sedan_black", V(-420, -R), V(0, 1), 180);
+            s.Park("coupe_b", V(120, R), V(0, -1), 0);
             // (every lap takes 23.75 seconds, so nobody ever meets anybody at the crossing)
-            s.Car("taxi", V(0, 33), 0, 80, 1900, 1514);
-            s.Car("coupe_b", V(0, -33), 180, 80, 1900, 1564);
+            s.Drive("taxi", V(0, 0), 0, 80, 1900, 1514);
+            s.Drive("coupe_b", V(0, 0), 180, 80, 1900, 1564);
             s.Car("sedan_black", V(450, 0), 270, 1500 / 23.75f, 1500, 1208);
-            var corner = LabCar.Road(44, V(-900, 33), V(372, 33), V(372, 800));
-            s.Cars.Add(new LabCar(s, "coupe", V(-900, 33), 0, corner[^1].Item3 / 23.75f, 0, 34, corner));
+            List<(Vector2, float, float)> Corner(float size) => LabCar.Road(44, V(-900, LabStage.Lane(size)), V(372, LabStage.Lane(size)), V(372, 800));
+            s.Cars.Add(s.Ride = new LabCar(s, "coupe", V(-900, 33), 0, Corner(1)[^1].Item3 / 23.75f, 0, 34, Corner));
+            s.Extent = Between(-1100, -900, 1200, 900);
 
             s.Walker("gent_a", 74, 3, V(-330, -118), V(250, -118));
             s.Walker("lady_a", 66, 9, V(230, -134), V(-300, -134));
@@ -216,7 +233,7 @@ namespace Chicago.Lab
             s.Mist(Between(-700, -400, 900, 620), new Color(.62f, .66f, .74f, .26f), .13f, 26, LabStage.Haze);
 
             s.Start = V(-60, -60);
-            s.Limits = Between(-560, -262, 800, 490);
+            s.Limits = Between(-560, -262, 800, 504);
             s.Shots.Add(("wide", V(0, 0), 1.2f));
             s.Shots.Add(("front", V(200, 240), 1.2f));
             s.Shots.Add(("garage", V(440, 70), 1.2f));
@@ -227,7 +244,7 @@ namespace Chicago.Lab
         /// <summary>The street in front, the alley behind and the neighbours, closed for good.</summary>
         static void Outside(LabStage s)
         {
-            const float kerb = 270, road = 440;
+            const float kerb = 270, road = kerb + LabStage.HalfRoad * 2, middle = kerb + LabStage.HalfRoad;
             s.Tile("Ref/city/cobbles", Between(-1100, -600, 1300, kerb), 112, LabStage.Ground);
             s.Tile("Ref/city/sidewalk", Between(-1100, 208, 1300, kerb), 192, LabStage.Ground + 1);
             s.Tile("Ref/city/asphalt", Between(-1100, kerb, 1300, road), 256, LabStage.Ground + 1);
@@ -256,16 +273,17 @@ namespace Chicago.Lab
             Thing("hydrant", 15, -90, kerb - 11); Thing("mailbox", 16, 210, kerb - 13); Thing("trash_can", 18, 320, 222); Thing("call_box", 18, -190, 221);
             foreach (var (x, y) in new[] { (-60f, -226f), (-34, -226), (-58, -252), (470, -226) }) Thing("crate", 26, x, y);
             foreach (var (x, y) in new[] { (20f, -224f), (500, -224) }) Thing("barrel", 20, x, y);
-            s.Car("sedan_maroon", V(-150, kerb + 22), 180);
-            s.Car("coupe", V(130, kerb + 22), 180);
-            s.Car("police", V(-290, road - 22), 0);
-            s.Car("lefty", V(330, road - 22), 0);
-            s.Car("coupe_b", V(620, kerb + 22), 180);
-            s.Car("taxi", V(0, 378), 0, 90, 2000, 1250);
-            s.Car("sedan_black", V(0, 332), 180, 84, 2000, 300);
+            s.Park("sedan_maroon", V(-150, kerb), V(0, 1), 180);
+            s.Park("coupe", V(130, kerb), V(0, 1), 180);
+            s.Park("police", V(-290, road), V(0, -1), 0);
+            s.Park("lefty", V(330, road), V(0, -1), 0);
+            s.Park("coupe_b", V(620, kerb), V(0, 1), 180);
+            s.Ride = s.Drive("taxi", V(0, middle), 0, 90, 2000, 1250);
+            s.Drive("sedan_black", V(0, middle), 180, 84, 2000, 300);
+            s.Extent = Between(-1100, -600, 1300, road + 270);
             s.Walker("gent_a", 70, 4, V(-480, 250), V(330, 250));
             s.Walker("lady_a", 64, 20, V(300, 232), V(-420, 232));
-            s.Walker("worker_a", 74, 9, V(-400, 474), V(640, 474));
+            s.Walker("worker_a", 74, 9, V(-400, road + 34), V(640, road + 34));
             s.Person("cop", V(84, 226), 120);
             s.Person("evening_a", V(8, 228), 60);
         }
