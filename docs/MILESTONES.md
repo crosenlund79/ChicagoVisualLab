@@ -15,6 +15,14 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 - Acceptance (owner tests): keys `1` to `4`, `5` to `8`, `9`, `0`, `T`, `C`, `X` with `Q` and `E`; read `docs/VISUAL_LAB_REPORT.md`.
 - Build required: yes (Win64)
 
+### M003.1 - Extended car sizes
+- Status: Delivered (2026-12-18; approved the same day)
+- Target version: 0.3.1
+- Scope: key `9` cycles car sizes 100 to 180 % in steps of 10 for all four car styles and each split-screen half; pre-release `v0.3.1-lab`.
+- Out of scope: everything else (people, props, buildings, camera, lighting, handling, other controls), ChicagoUnity.
+- Acceptance (owner tests): key `9` in every scene and in split-screen.
+- Build required: yes (Win64)
+
 <!-- Template - copy above this comment when a milestone is approved:
 ### M001 - <title>
 - Status: Approved (YYYY-MM-DD)

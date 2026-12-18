@@ -118,7 +118,7 @@ Graphics time at 1920 x 1080 on an RTX 3070 Ti, medians in milliseconds from two
 | --- | --- |
 | `1` `2` `3` `4` | people: painted 10°, painted 0°, pixel 10°, pixel 0° |
 | `5` `6` `7` `8` | cars: painted, refined, pixel, hybrid |
-| `9` | car size: 100, 110, 120 % |
+| `9` | car size: 100 to 180 %, in steps of 10 (v0.3.1) |
 | `0` | furniture and props: painted or pixel (v0.2's key `4` is now `3` + `0`) |
 | `T` | turning: smooth, or in steps as in v0.2 |
 | `C` | ride along with a car, back to Danny |

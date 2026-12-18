@@ -338,8 +338,8 @@ namespace Chicago.Lab
             yield return Press(Key.Digit9);
             Check("9: 110, then 120 %; the parked car keeps its distance from the kerb", sized && left.Size == 2 && Mathf.Abs(LabStage.HalfRoad - (sedan.Where(1.2f).at.y + 16.5f * 1.2f) - tight) < .1f);
             yield return Photo("tour_02_largest_cars");
-            yield return Press(Key.Digit9);
-            Check("9: back to 100 %, people and cars as they were", left.Size == 0 && left.People == PeopleStyle.Pixel0 && left.Cars == CarStyle.Pixel);
+            for (int i = 2; i < LabCar.Sizes.Length; i++) yield return Press(Key.Digit9);
+            Check("9: on to 180 %, then back to 100 %, people and cars as they were", left.Size == 0 && left.People == PeopleStyle.Pixel0 && left.Cars == CarStyle.Pixel);
             yield return Press(Key.Digit0);
             Check("0: pixel furniture, with any people", left.PixelThings && left.People == PeopleStyle.Pixel0);
             yield return Press(Key.T);
@@ -367,7 +367,7 @@ namespace Chicago.Lab
             Check("X splits the screen", lab.Split && lab.Views[1].enabled && lab.Views[1].rect.x == .5f);
             int was = right.Size;
             yield return Press(Key.E); yield return Press(Key.Digit3); yield return Press(Key.Digit8); yield return Press(Key.Digit9); yield return Press(Key.Digit0); yield return Press(Key.V);
-            Check("E, then 3, 8, 9, 0 and V change the right side only", right.People == PeopleStyle.Pixel10 && right.Cars == CarStyle.Hybrid && right.Size == (was + 1) % 3 && !right.PixelThings && right.Cut
+            Check("E, then 3, 8, 9, 0 and V change the right side only", right.People == PeopleStyle.Pixel10 && right.Cars == CarStyle.Hybrid && right.Size == (was + 1) % LabCar.Sizes.Length && !right.PixelThings && right.Cut
                 && left.People == PeopleStyle.Pixel0 && left.Cars == CarStyle.Pixel && left.Size == 0 && left.PixelThings && !left.Cut);
             yield return Photo("tour_04_split_roofs_one_side");
             yield return Press(Key.Q); yield return Press(Key.Digit1); yield return Press(Key.Digit5);

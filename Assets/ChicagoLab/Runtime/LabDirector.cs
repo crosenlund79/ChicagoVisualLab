@@ -337,7 +337,7 @@ namespace Chicago.Lab
             GUI.Label(new Rect(22 * k, 44 * k, 580 * k, 30 * k), style, title);
             GUI.Label(new Rect(22 * k, 72 * k, 580 * k, 30 * k), things, title);
             GUI.Label(new Rect(22 * k, 110 * k, 580 * k, 340 * k),
-                "People   1 painted 10°   2 painted 0°   3 pixel 10°   4 pixel 0°\nCars   5 painted   6 refined   7 pixel   8 hybrid\n9   car size: 100, 110, 120 %\n0   furniture and props: painted, pixel\n" +
+                "People   1 painted 10°   2 painted 0°   3 pixel 10°   4 pixel 0°\nCars   5 painted   6 refined   7 pixel   8 hybrid\n9   car size: 100 to 180 %, in steps of 10\n0   furniture and props: painted, pixel\n" +
                 "T   turning: smooth, or in steps as in v0.2\nC   ride along with a car, back to Danny\nV   roofs on, cutaway\nX   split-screen   (Q, E choose a side)\n" +
                 "Tab   next scene      WASD, Shift   walk, run\nL   day, dusk, night      R   rain      F   fog\nWheel   zoom      Z   game zoom      P   light per art pixel\nH   hide this      Esc   quit\n" +
                 $"zoom {Zoom:0.00}   {shownFps:0} fps", text);

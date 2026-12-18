@@ -4,6 +4,10 @@ Game versions (`bundleVersion`) per `.frogbox/docs/CONVENTIONS.md`. Newest first
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-18
+- Car size `9` now steps through 100 to 180 % in tens, for every car style and each split-screen half; pixel and hybrid cars are
+  drawn anew for each size on the same pixel grid.
+
 ## [0.3.0] - 2026-12-17
 - M003: pixel-art people at true 0° (`4`); car size 100, 110 or 120 % for every car style (`9`); furniture painted or pixel with any people (`0`);
   pixel and hybrid cars turn evenly instead of in steps (`T` shows the old way); ride along with a car (`C`); split-screen sides choose all of it

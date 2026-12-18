@@ -13,3 +13,4 @@ Findings recorded during approved work. An entry here is never permission to imp
 | 2026-12-17 | Opening only the house the player is in worked well and could suit ChicagoUnity | M002 |
 | 2026-12-17 | The lab's streets (184 map pixels) are narrower than ChicagoUnity's since U002.5 (320, avenues 420). Cars at 150 % need the wider streets, so that size is only in the line-up | M003 |
 | 2026-12-17 | Pixel people use 16 directions and step between them. `LabTurn.Nearest` could turn them evenly too, as it does for cars | M003 |
+| 2026-12-18 | Key `9` now reaches 180 % on the 184-pixel streets, which only fit two lanes up to 120 %: from 130 % cars passing each other overlap near the middle line | 0.3.1 |

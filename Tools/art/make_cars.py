@@ -6,7 +6,7 @@ traced here once, part by part, from its original at the same size, and that one
   Refined/cars/NAME   the original painting, cleaned and redrawn sharper: the paint's grain and scratches smoothed, the form
                       shaded from the model, a dark line where two parts meet, a firm outline. Turned freely, like the original.
   Pixel/cars/NAME     pixel art: 64 directions, each drawn for itself so that the light stays put. The lab turns the nearest
-                      drawing by what is left, at most 2.8 degrees. NAME_110 and NAME_120 are the same car 10 and 20 % larger.
+                      drawing by what is left, at most 2.8 degrees. NAME_110 to NAME_180 are the same car 10 to 80 % larger.
   Hybrid/cars/NAME    only the small hard parts of the pixel car (chrome, glass, lamps, louvres, tyres, signs), in the same
                       directions and sizes, to lie over the painted body.
 
@@ -27,7 +27,7 @@ import paint_people as pp  # noqa: E402
 
 DIRS, COLS, CELL = 64, 8, 112
 REFERENCE = {"sedan_maroon": (1.5,)}    # the size ChicagoUnity (U005) draws its cars, shown once in the line-up
-SIZES = (1.0, 1.1, 1.2)     # each drawn for itself on the same pixel grid: a stretched drawing would have larger pixels than everything round it
+SIZES = (1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8)     # each drawn for itself on the same pixel grid: a stretched drawing would have larger pixels than everything round it
 CHROME, LENS, LAMP, TYRE, WHITE = "8e96a2", "efe0ae", "b8262a", "17171b", "dcd8cc"
 GLASS, GLASS_L, GLASS_D, SEAM = "5b8aa6", "a9d2e2", "2b4258", "17130f"
 P = ART                     # one art pixel: lines lie half a pixel off the middle, so they fill one row and not parts of two
@@ -496,7 +496,7 @@ def main():
             save("Refined", name, img)
             print(f"{name}: silhouette overlap with the original {overlap:.3f}", flush=True)
         for name in names:
-            for size in SIZES + REFERENCE.get(name, ()):
+            for size in sorted(set(SIZES + REFERENCE.get(name, ()))):
                 full, over = sheets(name, size, pool)
                 end = "" if size == 1 else f"_{size * 100:.0f}"
                 save("Pixel", name + end, full)

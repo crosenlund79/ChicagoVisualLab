@@ -8,7 +8,7 @@ namespace Chicago.Lab
     public enum CarStyle { Painted, Refined, Pixel, Hybrid }
 
     /// <summary>
-    /// A car in any of the four treatments and three sizes; parked, driving back and forth out of sight at each end, or
+    /// A car in any of the four treatments and nine sizes; parked, driving back and forth out of sight at each end, or
     /// following a road round its corners. Every treatment has the same length, width and wheels, so only the drawing changes.
     /// Each side of the screen may show it in another size, so where it stands is worked out for each.
     /// </summary>
@@ -19,7 +19,7 @@ namespace Chicago.Lab
         const float RearAxle = 22.5f;       // behind the middle of the car, as in the game's driving model
 
         /// <summary>On key 9. 1 is the lab's size so far; ChicagoUnity's cars (U005) are 1.5.</summary>
-        public static readonly float[] Sizes = { 1, 1.1f, 1.2f };
+        public static readonly float[] Sizes = { 1, 1.1f, 1.2f, 1.3f, 1.4f, 1.5f, 1.6f, 1.7f, 1.8f };
         public const float GameSize = 1.5f;
 
         public readonly string Name;
